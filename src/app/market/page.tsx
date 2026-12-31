@@ -112,6 +112,7 @@ function FilterFields({
 
 export default function MarketPage() {
   const [listings, setListings] = useState<GarageItem[]>([]);
+  const [ready, setReady] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<SortKey>("newest");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -133,7 +134,9 @@ export default function MarketPage() {
     const unsub = subscribeStore(load);
     // Don't rely on a race with CommunityDataSync — await listings + photos here.
     void hydrateCommunityDirectory().then(() => {
-      if (!cancelled) load();
+      if (cancelled) return;
+      load();
+      setReady(true);
     });
     return () => {
       cancelled = true;
@@ -339,7 +342,20 @@ export default function MarketPage() {
       </section>
 
       <div className="mx-auto max-w-[1280px] px-5 py-8 pb-16 sm:px-8">
-        {listings.length === 0 ? (
+        {!ready ? (
+          <div
+            className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4"
+            aria-busy="true"
+            aria-label="Loading listings"
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-[280px] animate-pulse rounded-[14px] border border-line bg-surface"
+              />
+            ))}
+          </div>
+        ) : listings.length === 0 ? (
           <EmptyState
             title="Nothing for sale yet"
             description="When founding members list a bike or part from their garage, it shows up here."

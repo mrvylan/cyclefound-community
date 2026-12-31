@@ -58,7 +58,6 @@ function initialAskState(searchParams: URLSearchParams) {
     .slice(0, MAX_TAGS);
   const prefill = (searchParams.get("title") || "").trim();
   if (draft) {
-    clearAskDraft();
     return {
       title: draft.title || "",
       body: draft.body || "",
@@ -238,6 +237,7 @@ export function AskForm() {
         linkedItemId: linkedItemId || undefined,
       });
       questionId = remote.id;
+      clearAskDraft();
     } catch {
       const q = postQuestion({
         title: title.trim().slice(0, MAX_TITLE),
@@ -247,6 +247,7 @@ export function AskForm() {
         photoDataUrls: photos,
       });
       questionId = q.id;
+      clearAskDraft();
     }
     const reach = membersReachedByTopics(tags);
     try {
@@ -275,7 +276,7 @@ export function AskForm() {
         <SessionPicker />
         {draftRestored ? (
           <p className="m-0 rounded-[10px] border border-accent-soft-border bg-accent-soft px-3 py-2 text-[13px] text-accent-hover">
-            Draft restored after sign-in.
+            Draft restored.
           </p>
         ) : null}
         {needsAuth ? (

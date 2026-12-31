@@ -91,8 +91,6 @@ export function SiteHeader() {
     handleResolved &&
     Boolean(user) &&
     !String(profile?.handle || "").trim();
-  /** Home already shows the ask composer — hide the competing header CTA. */
-  const hideHeaderAsk = pathname === "/";
   const nextPath = onAuth ? "/" : pathname || "/";
   const active = activeNavFromPath(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -127,7 +125,7 @@ export function SiteHeader() {
               alt="Cycle Found"
               width={76}
               height={40}
-              className="h-9 w-auto lg:hidden"
+              className="h-9 w-auto xl:hidden"
               priority
             />
             <Image
@@ -135,7 +133,7 @@ export function SiteHeader() {
               alt="Cycle Found — Ask, Share, Ride"
               width={313}
               height={45}
-              className="hidden h-11 w-auto lg:block"
+              className="hidden h-11 w-auto xl:block"
               priority
             />
           </span>
@@ -148,13 +146,13 @@ export function SiteHeader() {
     <header className="relative z-50 border-b border-line bg-white/90 text-ink backdrop-blur-[10px]">
       <div className="mx-auto flex max-w-[1280px] items-center gap-x-2 px-4 py-2.5 sm:gap-x-3 sm:px-6 sm:py-3 lg:gap-x-7 lg:px-8">
         <Link href="/" aria-label="Cycle Found home" className="shrink-0">
-          {/* Mobile: CF mark only — full wordmark from lg. */}
+          {/* Compact mark until the desktop nav fits. */}
           <Image
             src="/community-logo-mark.png"
             alt="Cycle Found"
             width={76}
             height={40}
-            className="h-9 w-auto lg:hidden"
+            className="h-9 w-auto xl:hidden"
             priority
           />
           <Image
@@ -162,7 +160,7 @@ export function SiteHeader() {
             alt="Cycle Found — Ask, Share, Ride"
             width={313}
             height={45}
-            className="hidden h-11 w-auto lg:block"
+            className="hidden h-11 w-auto xl:block"
             priority
           />
         </Link>
@@ -170,7 +168,7 @@ export function SiteHeader() {
         {!chromeOff ? (
           <nav
             aria-label="Primary"
-            className="hidden min-w-0 flex-1 items-center gap-x-[22px] text-[15px] font-bold lg:flex"
+            className="hidden min-w-0 flex-1 items-center gap-x-[22px] text-[15px] font-bold xl:flex"
           >
             {nav.map((item) => {
               const on = active === item.match;
@@ -195,10 +193,10 @@ export function SiteHeader() {
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!chromeOff ? <SearchTrigger /> : null}
-          {!chromeOff && !hideHeaderAsk ? (
+          {!chromeOff ? (
             <Link
               href="/ask"
-              className="hidden h-[42px] shrink-0 items-center rounded-[10px] bg-accent px-[18px] text-[14px] font-bold text-white no-underline hover:bg-accent-hover hover:text-white lg:inline-flex"
+              className="hidden h-[42px] shrink-0 items-center rounded-[10px] bg-accent px-[18px] text-[14px] font-bold text-white no-underline hover:bg-accent-hover hover:text-white xl:inline-flex"
             >
               Ask the community
             </Link>
@@ -206,7 +204,7 @@ export function SiteHeader() {
           {!chromeOff ? (
             <button
               type="button"
-              className="inline-flex size-10 items-center justify-center rounded-[10px] border border-line bg-white text-ink lg:hidden"
+              className="inline-flex size-10 items-center justify-center rounded-[10px] border border-line bg-white text-ink xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -226,7 +224,7 @@ export function SiteHeader() {
       {!chromeOff && menuOpen ? (
         <div
           id="mobile-nav"
-          className="border-t border-line bg-white px-4 py-4 sm:px-6 lg:hidden"
+          className="border-t border-line bg-white px-4 py-4 sm:px-6 xl:hidden"
         >
           <nav aria-label="Primary mobile" className="flex flex-col gap-1">
             {nav.map((item) => {
@@ -247,15 +245,13 @@ export function SiteHeader() {
               );
             })}
           </nav>
-          {!hideHeaderAsk ? (
-            <Link
-              href="/ask"
-              className="mt-3 inline-flex h-[44px] w-full items-center justify-center rounded-[10px] bg-accent text-[14px] font-bold text-white no-underline hover:bg-accent-hover hover:text-white"
-              onClick={() => setMenuOpen(false)}
-            >
-              Ask the community
-            </Link>
-          ) : null}
+          <Link
+            href="/ask"
+            className="mt-3 inline-flex h-[44px] w-full items-center justify-center rounded-[10px] bg-accent text-[14px] font-bold text-white no-underline hover:bg-accent-hover hover:text-white"
+            onClick={() => setMenuOpen(false)}
+          >
+            Ask the community
+          </Link>
         </div>
       ) : null}
     </header>

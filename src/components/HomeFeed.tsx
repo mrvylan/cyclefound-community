@@ -117,8 +117,15 @@ export function HomeFeed() {
       // Score = (votes + 2×answers + 1) / (1 + ageHours/72) — fresher + more engagement rises.
       return list.sort((a, b) => trendingScore(b) - trendingScore(a));
     }
-    // Recent + Unanswered: freshest first
-    return list.sort((a, b) => ageHours(a.time) - ageHours(b.time));
+    // Recent: answered threads first, then freshest. Unanswered stays newest-first.
+    return list.sort((a, b) => {
+      if (sort === "Recent") {
+        const aAnswered = a.answers > 0 || a.solved ? 1 : 0;
+        const bAnswered = b.answers > 0 || b.solved ? 1 : 0;
+        if (aAnswered !== bAnswered) return bAnswered - aAnswered;
+      }
+      return ageHours(a.time) - ageHours(b.time);
+    });
   }, [questions, sort, category]);
 
   const shown = filtered.slice(0, visible);

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
 import { membersReachedByTopics } from "@/lib/community/routing-reach";
+import { readAskDraft, saveAskDraft } from "@/lib/auth/drafts";
 import {
   ASK_INTENT_OPTIONS,
   intentById,
-  suggestIntentFromText,
   suggestTopicsFromText,
 } from "@/lib/skills/feedTopics";
 import { subscribeStore } from "@/lib/data/local-store";
@@ -17,62 +17,67 @@ import { chipClass } from "./ui";
 
 export function HomeAskBox({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
-  const [intent, setIntent] = useState("");
-  const [text, setText] = useState("");
-  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
-  const [removedTopics, setRemovedTopics] = useState<string[]>([]);
+  const [intent, setIntent] = useState(() => readAskDraft()?.intent || "");
+  const [text, setText] = useState(() => readAskDraft()?.title || "");
+  const [askIntent, setAskIntent] = useState(false);
+  const [selectedTopics, setSelectedTopics] = useState<string[]>(
+    () => readAskDraft()?.tags || [],
+  );
   const [tick, setTick] = useState(0);
 
   useEffect(() => subscribeStore(() => setTick((n) => n + 1)), []);
 
   const suggestions = useMemo(() => suggestTopicsFromText(text), [text]);
 
-  // Auto-pick intent once there's enough text (only if still empty).
   useEffect(() => {
-    if (intent) return;
-    const guessed = suggestIntentFromText(text);
-    if (guessed) setIntent(guessed);
-  }, [text, intent]);
-
-  // Auto-select new expertise suggestions; respect removals.
-  useEffect(() => {
-    if (text.trim().length < 20) return;
-    setSelectedTopics((cur) => {
-      const next = new Set(cur);
-      for (const s of suggestions) {
-        if (!removedTopics.includes(s)) next.add(s);
-      }
-      // Drop selections that are no longer suggested and weren't manually kept? Keep manual.
-      return [...next];
+    const title = text.trim();
+    if (!title && !intent) return;
+    saveAskDraft({
+      title: title.slice(0, 200),
+      body: "",
+      tags: selectedTopics,
+      intent: intent || undefined,
     });
-  }, [suggestions, text, removedTopics]);
+  }, [text, intent, selectedTopics]);
 
   function toggleTopic(label: string) {
     setSelectedTopics((cur) => {
-      if (cur.includes(label)) {
-        setRemovedTopics((r) => (r.includes(label) ? r : [...r, label]));
-        return cur.filter((t) => t !== label);
-      }
-      setRemovedTopics((r) => r.filter((t) => t !== label));
+      if (cur.includes(label)) return cur.filter((t) => t !== label);
       return [...cur, label];
     });
   }
 
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (intent) params.set("intent", intent);
-    if (selectedTopics.length) params.set("topics", selectedTopics.join(","));
+  function goAsk(nextIntent: string) {
     const title = text.trim().slice(0, 200);
+    saveAskDraft({
+      title,
+      body: "",
+      tags: selectedTopics,
+      intent: nextIntent || undefined,
+    });
+    const params = new URLSearchParams();
+    if (nextIntent) params.set("intent", nextIntent);
+    if (selectedTopics.length) params.set("topics", selectedTopics.join(","));
     if (title) params.set("title", title);
-    // Legacy ask page still reads topic/category
-    const intentMeta = intentById(intent);
+    const intentMeta = intentById(nextIntent);
     if (intentMeta) params.set("topic", intentMeta.label);
     const qs = params.toString();
     router.push(qs ? `/ask?${qs}` : "/ask");
   }
 
-  const intentMeta = intentById(intent);
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim()) {
+      document.getElementById("askq")?.focus();
+      return;
+    }
+    if (!intent) {
+      setAskIntent(true);
+      return;
+    }
+    goAsk(intent);
+  }
+
   const visibleSuggestions = [
     ...selectedTopics,
     ...suggestions.filter((s) => !selectedTopics.includes(s)),
@@ -91,30 +96,38 @@ export function HomeAskBox({ compact = false }: { compact?: boolean }) {
       }`}
       onSubmit={onSubmit}
     >
-      <div className="flex flex-col gap-2">
-        <span className="text-[15px] font-semibold">What are you trying to do?</span>
-        <ChipRadioGroup
-          ariaLabel="Question intent"
-          options={ASK_INTENT_OPTIONS}
-          value={intent}
-          onChange={setIntent}
-          allowEmpty
-        />
-      </div>
-
       <label htmlFor="askq" className="text-[15px] font-semibold">
         Your question
       </label>
       <textarea
         id="askq"
-        rows={2}
+        rows={3}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={
-          intentMeta?.example || "Pick an intent above to see an example question"
-        }
+        placeholder="What’s stuck — a repair, a rare part, or a bike you’re trying to identify?"
         className="resize-none rounded-md border-0 bg-transparent text-base leading-normal text-ink outline-none placeholder:text-meta focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
+
+      {askIntent || intent ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-[15px] font-semibold">What are you trying to do?</span>
+          <ChipRadioGroup
+            ariaLabel="Question intent"
+            options={ASK_INTENT_OPTIONS}
+            value={intent}
+            onChange={(value) => {
+              setIntent(value);
+              if (value && text.trim()) goAsk(value);
+            }}
+            allowEmpty
+          />
+          {askIntent && !intent ? (
+            <p className="m-0 text-[13px] text-muted-2" role="status">
+              Pick Fix, Find, Value, Build, or Other before posting.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {visibleSuggestions.length > 0 ? (
         <div className="flex flex-col gap-1.5">
@@ -157,23 +170,16 @@ export function HomeAskBox({ compact = false }: { compact?: boolean }) {
             </>
           ) : selectedTopics.length || text.trim().length >= 12 ? (
             <>
-              Keep adding expertise matches — we&apos;ll show who this will reach.
-              {intent === "find" ? (
-                <>
-                  {" "}
-                  <Link
-                    href="/market"
-                    className="font-semibold text-accent no-underline hover:text-accent-hover"
-                  >
-                    Browse Market
-                  </Link>
-                </>
-              ) : null}
+              Keep adding expertise matches — we&apos;ll show who this will reach.{" "}
+              <Link
+                href="/market"
+                className="font-semibold text-accent no-underline hover:text-accent-hover"
+              >
+                Browse Market
+              </Link>
             </>
-          ) : intentMeta ? (
-            intentMeta.blurb
           ) : (
-            "Start typing after you pick an intent."
+            "Type your question first. We’ll ask what you’re trying to do before posting."
           )}
         </p>
         <button
