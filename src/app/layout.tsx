@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LEGAL_ORIGIN } from "@/lib/legal";
 import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AuthSessionSync } from "@/components/auth/AuthSessionSync";
@@ -32,12 +33,22 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(LEGAL_ORIGIN),
   title: {
     default: "Cycle Found — Community & Garages",
     template: "%s · Cycle Found",
   },
   description:
     "A community hub for bike people. Ask questions, document your garage, share what you know.",
+  alternates: { canonical: LEGAL_ORIGIN },
+  openGraph: {
+    siteName: "Cycle Found",
+    type: "website",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

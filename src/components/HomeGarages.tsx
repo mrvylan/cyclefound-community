@@ -13,6 +13,7 @@ import {
   listPublicGarages,
   type PublicGarage,
 } from "@/lib/community/publicGarages";
+import type { PublicGarageSummary } from "@/lib/community/publicLoaders";
 import { subscribeStore } from "@/lib/data/local-store";
 
 function GarageCover({ photos, label }: { photos: string[]; label: string }) {
@@ -42,9 +43,15 @@ function GarageMeta({ garage }: { garage: PublicGarage }) {
   );
 }
 
-export function HomeGarages() {
-  const [ready, setReady] = useState(false);
-  const [garages, setGarages] = useState<PublicGarage[]>([]);
+export function HomeGarages({
+  initialGarages = [],
+  serverLoaded = false,
+}: {
+  initialGarages?: Array<PublicGarage | PublicGarageSummary>;
+  serverLoaded?: boolean;
+}) {
+  const [ready, setReady] = useState(serverLoaded);
+  const [garages, setGarages] = useState<PublicGarage[]>(initialGarages);
 
   useEffect(() => {
     let cancelled = false;

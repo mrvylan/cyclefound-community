@@ -6,8 +6,13 @@ import {
   profileIsPubliclyVisible,
   serviceClient,
 } from "@/lib/community/demoVisibility";
+import {
+  loadPublicGarageForHandle,
+  loadPublicProfile,
+} from "@/lib/community/publicLoaders";
 import { isValidMemberHandle } from "@/lib/data/handles";
 import { createClient } from "@supabase/supabase-js";
+import { pageMetadata } from "@/lib/seo/site";
 
 export async function generateMetadata({
   params,
@@ -28,15 +33,21 @@ export async function generateMetadata({
       if (data?.id) notFound();
     }
   }
-  return {
-    title: `@${handle}`,
-  };
+  const person = await loadPublicProfile(handle);
+  return pageMetadata({
+    title: person ? person.name : `@${handle}`,
+    description: person?.bio || `${person?.name || `@${handle}`} on Cycle Found.`,
+    path: `/u/${handle}`,
+    image: person?.avatarUrl || null,
+    imageAlt: person?.name || `@${handle}`,
+    type: "profile",
+  });
 }
 
 async function currentHandleExists(handle: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !key) return true; // fall through to client directory
+  if (!url || !key) return true;
   const supabase = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -70,15 +81,34 @@ export default async function ProfilePage({
     /* client still resolves from directory / local store */
   }
 
+  const [person, garage] = await Promise.all([
+    loadPublicProfile(handle),
+    loadPublicGarageForHandle(handle),
+  ]);
+
+  const fallback = person ? (
+    <div className="mx-auto max-w-[1280px] px-8 py-16">
+      <h1 className="section-title m-0 text-[clamp(32px,5vw,52px)]">{person.name}</h1>
+      {person.loc ? <p className="mt-2 text-[15px] text-muted">{person.loc}</p> : null}
+      {person.bio ? (
+        <p className="mt-4 max-w-[640px] text-[17px] leading-[1.55] text-muted-2">
+          {person.bio}
+        </p>
+      ) : null}
+    </div>
+  ) : (
+    <div className="mx-auto max-w-[1280px] px-8 py-16 text-[15px] text-muted">
+      Loading profile…
+    </div>
+  );
+
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[1280px] px-8 py-16 text-[15px] text-meta">
-          Loading profile…
-        </div>
-      }
-    >
-      <ProfilePageClient handle={handle} />
+    <Suspense fallback={fallback}>
+      <ProfilePageClient
+        handle={handle}
+        initialPerson={person}
+        initialItems={garage?.items || []}
+      />
     </Suspense>
   );
 }

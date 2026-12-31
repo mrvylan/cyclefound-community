@@ -59,12 +59,18 @@ export function trendingScore(q: Question): number {
   return (Math.max(q.votes, 0) + q.answers * 2 + 1) / (1 + ageHours(q.time) / 72);
 }
 
-export function HomeFeed() {
+export function HomeFeed({
+  initialQuestions = [],
+  serverLoaded = false,
+}: {
+  initialQuestions?: Question[];
+  serverLoaded?: boolean;
+}) {
   const [sort, setSort] = useState<Sort>("Recent");
   const [category, setCategory] = useState("All");
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const [ready, setReady] = useState(false);
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [ready, setReady] = useState(serverLoaded);
+  const [questions, setQuestions] = useState<Question[]>(initialQuestions);
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
   const [signedIn, setSignedIn] = useState(false);
 

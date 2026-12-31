@@ -35,6 +35,7 @@ import {
   resolvePerson,
   subscribeStore,
 } from "@/lib/data/local-store";
+import type { GarageItem, Person } from "@/lib/data/seed";
 
 /** Words from a skill label that can be matched against question tags/titles. */
 function skillTokens(skill: string) {
@@ -45,11 +46,19 @@ function skillTokens(skill: string) {
     .filter((w) => w.length > 3 && !["and", "with", "pre"].includes(w));
 }
 
-export function ProfilePageClient({ handle }: { handle: string }) {
+export function ProfilePageClient({
+  handle,
+  initialPerson,
+  initialItems = [],
+}: {
+  handle: string;
+  initialPerson?: Person | null;
+  initialItems?: GarageItem[];
+}) {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") ?? undefined;
   const [tick, setTick] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(Boolean(initialPerson));
   const [sessionHandle, setSessionHandle] = useState("");
   const [previewVisitor, setPreviewVisitor] = useState(false);
 
@@ -72,13 +81,14 @@ export function ProfilePageClient({ handle }: { handle: string }) {
 
   void tick;
 
-  const person = ready ? resolvePerson(handle) : undefined;
+  const person = (ready ? resolvePerson(handle) : undefined) || initialPerson || undefined;
   const contribution = ready ? getMemberContribution(handle) : null;
   const directoryReady = isCommunityDirectoryReady();
   const isOwner = Boolean(sessionHandle && sessionHandle === handle);
   /** Owner chrome (edit links) is hidden while previewing as a visitor. */
   const isOwnProfile = isOwner && !previewVisitor;
-  const ownedItems = ready ? getGarageItemsFor(handle) : [];
+  const liveItems = getGarageItemsFor(handle);
+  const ownedItems = liveItems.length ? liveItems : initialItems;
   const tabs = [
     ["Garage", ownedItems.length],
     ["Answers", 0],

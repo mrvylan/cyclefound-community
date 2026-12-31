@@ -21,10 +21,10 @@ function heroPhotos() {
   return photos;
 }
 
-export function HomeHero() {
+export function HomeHero({ initialPhotos = [] }: { initialPhotos?: string[] }) {
   const { user, profile } = useAuth();
   const signedIn = Boolean(user && profile);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>(initialPhotos);
   const buildHref = signedIn
     ? "/garage/new"
     : "/auth?mode=join&next=/garage/new";
