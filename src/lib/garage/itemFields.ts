@@ -21,7 +21,55 @@ export function clampItemDescription(value: string, max = ITEM_DESCRIPTION_MAX) 
 export function itemYearLabel(year: string | undefined | null) {
   const y = (year || "").trim();
   if (!y || y === "—" || y === "-" || /^unk/i.test(y)) return "";
+  if (/^\d{4}$/.test(y)) return y;
+  if (/^\d{4}s$/i.test(y)) return y;
+  if (/^c\.?\s*\d{4}$/i.test(y)) return y.replace(/^c\.?\s*/i, "c. ");
+  // Free-text notes sometimes land in the year field; keep those off titles.
+  if (y.length > 12 || /[.!?]/.test(y) || y.split(/\s+/).length > 2) return "";
+  if (!/\d{2,4}/.test(y)) return "";
   return y;
+}
+
+/** Owner notes or placeholder text stored where a model/title belongs. */
+export function looksLikeItemNotes(value: string | undefined | null) {
+  const t = String(value || "").trim();
+  if (!t) return false;
+  if (/[!?]/.test(t)) return true;
+  if (t.length > 56) return true;
+  if (t.split(/\s+/).length >= 8) return true;
+  if (/\bmmm+\b/i.test(t)) return true;
+  if (/\bnot sure\b/i.test(t)) return true;
+  return false;
+}
+
+export function structuredGarageTitle(input: {
+  manufacturer?: string | null;
+  modelName?: string | null;
+  frameBrand?: string | null;
+  frameModel?: string | null;
+}) {
+  const manufacturer = String(input.manufacturer || input.frameBrand || "").trim();
+  const frameModel = String(input.frameModel || "").trim();
+  const modelName = String(input.modelName || "").trim();
+  const model =
+    frameModel || (looksLikeItemNotes(modelName) ? "" : modelName);
+  if (manufacturer && model) {
+    if (model.toLowerCase().startsWith(manufacturer.toLowerCase())) return model;
+    return `${manufacturer} ${model}`;
+  }
+  return manufacturer || model;
+}
+
+export function resolveGarageDisplayTitle(input: {
+  title?: string | null;
+  manufacturer?: string | null;
+  modelName?: string | null;
+  frameBrand?: string | null;
+  frameModel?: string | null;
+}) {
+  const stored = String(input.title || "").trim();
+  if (stored && !looksLikeItemNotes(stored)) return stored;
+  return structuredGarageTitle(input) || stored || "Item";
 }
 
 /** Dollar amounts mentioned in free text (e.g. $850, 850 dollars). */

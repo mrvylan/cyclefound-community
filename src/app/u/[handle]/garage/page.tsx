@@ -33,7 +33,11 @@ import {
   garageEstimateTotals,
   hasEstimate,
 } from "@/lib/garage/estimates";
-import { formatAskPrice } from "@/lib/garage/itemFields";
+import {
+  formatAskPrice,
+  itemDisplayTitle,
+  itemYearLabel,
+} from "@/lib/garage/itemFields";
 import {
   categoriesForGarageTab,
   isBikeItem,
@@ -586,11 +590,11 @@ export default function GaragePage({
                         }
                         className="font-semibold text-ink no-underline hover:text-accent-hover"
                       >
-                        {item.name}
+                        {itemDisplayTitle(item.name, item.year)}
                       </Link>
                       <div className="font-mono text-[11px] text-muted">
                         {item.cat}
-                        {item.year && item.year !== "—" ? ` · ${item.year}` : ""}
+                        {itemYearLabel(item.year) ? ` · ${itemYearLabel(item.year)}` : ""}
                       </div>
                     </td>
                     <td className="max-w-[220px] px-4 py-3 text-[13px] text-muted-2">

@@ -12,6 +12,10 @@ import {
 import { isItemCategory, normalizeItemCategory } from "@/lib/data/categories";
 import { inferDiscipline, normalizeDiscipline } from "@/lib/garage/disciplines";
 import type { RemoteGarageItem } from "@/lib/garage/garageMap";
+import {
+  itemYearLabel,
+  resolveGarageDisplayTitle,
+} from "@/lib/garage/itemFields";
 
 export type DirectoryMember = {
   userId: string;
@@ -337,15 +341,17 @@ export async function hydrateCommunityDirectory(opts?: { force?: boolean }) {
       const listingId = String(row.id);
       const photoUrls = (row.photoUrls || []).filter(Boolean);
       const year = String(row.approximate_year || "—");
-      const rawTitle =
-        String(row.title || "").trim() ||
-        [row.manufacturer_name, row.model_name].filter(Boolean).join(" ") ||
-        "Listing";
+      const yearLabel = itemYearLabel(year);
+      const rawTitle = resolveGarageDisplayTitle({
+        title: String(row.title || "").trim(),
+        manufacturer: row.manufacturer_name,
+        modelName: row.model_name,
+      });
       // Keep year in the structured field; strip it from the display name to avoid "1996 … 1996".
       const title =
-        year && year !== "—"
+        yearLabel
           ? rawTitle
-              .replace(new RegExp(`\\b${year}\\b`, "g"), "")
+              .replace(new RegExp(`\\b${yearLabel}\\b`, "g"), "")
               .replace(/\s+/g, " ")
               .replace(/^[-–—:/]+|[-–—:/]+$/g, "")
               .trim() || rawTitle

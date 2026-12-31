@@ -10,6 +10,7 @@ import {
   listMembers,
 } from "@/lib/data/local-store";
 import type { GarageItem, Person, Question } from "@/lib/data/seed";
+import { itemYearLabel } from "@/lib/garage/itemFields";
 
 export type SearchHitKind = "member" | "question" | "item";
 
@@ -129,7 +130,7 @@ export function searchLocal(query: string): SearchHit[] {
       id: item.id,
       href: `/i/${item.id}`,
       title: item.name,
-      subtitle: [item.year, item.catShort, item.status, owner?.name]
+      subtitle: [itemYearLabel(item.year), item.catShort, item.status, owner?.name]
         .filter(Boolean)
         .join(" · "),
       score:

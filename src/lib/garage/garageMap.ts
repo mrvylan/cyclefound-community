@@ -9,6 +9,7 @@ import {
   formatEstimateRangeLabel,
   hasEstimate,
 } from "@/lib/garage/estimates";
+import { resolveGarageDisplayTitle } from "@/lib/garage/itemFields";
 import {
   resolveItemTyping,
   type BikeState,
@@ -101,11 +102,6 @@ export function mapGarageBikeRow(
     cfRaw?.asking_price_cents ??
     (typeof row.purchase_price_cents === "number" ? row.purchase_price_cents : null);
 
-  const title =
-    String(row.title || cfRaw?.title || "").trim() ||
-    [row.manufacturer_name, row.model_name].filter(Boolean).join(" ").trim() ||
-    "Item";
-
   const category = normalizeItemCategory(
     String(row.category || cfRaw?.category || row.part_category || "Complete bikes"),
   );
@@ -128,6 +124,14 @@ export function mapGarageBikeRow(
   const components = normalizeBikeComponents(
     row.bike_components ?? cfRaw?.bike_components ?? [],
   );
+  const frame = components.find((c) => c.slot === "frame");
+  const title = resolveGarageDisplayTitle({
+    title: String(row.title || cfRaw?.title || "").trim(),
+    manufacturer: String(row.manufacturer_name || "").trim(),
+    modelName: String(row.model_name || "").trim(),
+    frameBrand: frame?.brand,
+    frameModel: frame?.model,
+  });
 
   const estimate = estimateFromDbRow(row);
 

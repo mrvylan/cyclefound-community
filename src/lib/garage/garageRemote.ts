@@ -12,7 +12,11 @@ import {
   type CfPayload,
   type RemoteGarageItem,
 } from "@/lib/garage/garageMap";
-import { askAmount, normalizeAskInput } from "@/lib/garage/itemFields";
+import {
+  askAmount,
+  itemYearLabel,
+  normalizeAskInput,
+} from "@/lib/garage/itemFields";
 import {
   typingFieldsForSave,
   type BikeState,
@@ -142,8 +146,7 @@ function rowPayload(input: GarageItemInput, ownerId: string) {
     owner_id: ownerId,
     manufacturer_name: names.manufacturer_name,
     model_name: names.model_name,
-    approximate_year:
-      input.year.trim() && input.year.trim() !== "—" ? input.year.trim() : null,
+    approximate_year: itemYearLabel(input.year) || null,
     bike_type: kind === "bike" ? input.discipline?.trim() || null : null,
     frame_size_label: kind === "bike" ? input.size?.trim() || null : null,
     condition: input.condition.trim() || null,
