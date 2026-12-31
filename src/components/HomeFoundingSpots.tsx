@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   getFoundingAssignedCount,
+  getFoundingSpotsMinRealMembers,
   hydrateCommunityDirectory,
   isCommunityDirectoryReady,
 } from "@/lib/community/directory-cache";
@@ -18,7 +19,12 @@ export function HomeFoundingSpots() {
   useEffect(() => {
     function sync() {
       if (!isCommunityDirectoryReady()) return;
-      setLeft(foundingSpotsLeft(getFoundingAssignedCount()));
+      const assigned = getFoundingAssignedCount();
+      if (assigned < getFoundingSpotsMinRealMembers()) {
+        setLeft(null);
+        return;
+      }
+      setLeft(foundingSpotsLeft(assigned));
     }
     void hydrateCommunityDirectory().then(sync);
     sync();

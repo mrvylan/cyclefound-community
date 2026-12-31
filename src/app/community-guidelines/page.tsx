@@ -21,9 +21,12 @@ export default function CommunityGuidelinesPage() {
       effectiveDate="November 5, 2026"
     >
       <p className="m-0 rounded-[10px] border border-accent-soft-border bg-accent-soft px-3.5 py-3 text-[14px] leading-[1.5] text-ink">
-        <strong className="font-semibold">Pre-Alpha · Demo.</strong> Cycle Found on
-        www.cyclefound.com is early access. Some screens use mock or sample data for
-        testing. Treat advice as member-to-member knowledge-sharing — not a substitute for a
+        <strong className="font-semibold">Founding garages now open.</strong> Cycle Found on
+        www.cyclefound.com is early access.{" "}
+        <Link href="/auth?mode=join" className={linkClass}>
+          Join Cycle Found
+        </Link>
+        . Treat advice as member-to-member knowledge-sharing — not a substitute for a
         qualified mechanic on safety-critical work. Tagline: Ask · Share · Ride.
       </p>
       <p className="m-0">

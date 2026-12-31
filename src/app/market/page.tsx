@@ -342,7 +342,7 @@ export default function MarketPage() {
         {listings.length === 0 ? (
           <EmptyState
             title="Nothing for sale yet"
-            description="When members list bikes or parts, they show up here."
+            description="When founding members list a bike or part from their garage, it shows up here."
             actionLabel="Sell from your garage"
             actionHref="/garage/new?status=For%20sale"
           />

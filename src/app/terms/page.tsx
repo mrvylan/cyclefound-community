@@ -40,8 +40,8 @@ export default function TermsPage() {
           (bikes, parts, tools, accessories, and related gear), build reputation through
           helpful contributions, and — when market features are available — browse, list,
           and connect about used bikes and gear. The Service is currently in beta /
-          Pre-Alpha and focused on Northern California, while available to users in the
-          United States.
+          early access and focused on Northern California, while available to users in the
+          United States. Founding garages are now open.
         </LegalP>
         <LegalP>
           By creating an account, accessing the Service, or using any Cycle Found feature,

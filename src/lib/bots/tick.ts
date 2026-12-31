@@ -361,7 +361,9 @@ export async function runBotTick(opts: RunBotTickOptions = {}): Promise<{
   disabled?: boolean;
   forced?: boolean;
 }> {
-  if (process.env.BOTS_ENABLED === "0" && !opts.force) {
+  // Persona accounts are demo-only. Scheduled ticks stay paused unless an admin
+  // force-runs them from /admin/personas.
+  if (!opts.force) {
     return { ok: true, results: [], disabled: true };
   }
 

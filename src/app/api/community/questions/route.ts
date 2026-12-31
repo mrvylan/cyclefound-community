@@ -5,6 +5,12 @@ import {
   mapQuestionRow,
   type QuestionRow,
 } from "@/lib/community/questionsRemote";
+import {
+  isDemoProfile,
+  loadDemoProfileIds,
+  loadProfileVisibility,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -41,7 +47,11 @@ export async function GET() {
     );
   }
 
-  const baseRows = (data || []) as QuestionRow[];
+  const includeDemo = await viewerCanSeeDemo();
+  const demoIds = includeDemo ? new Set<string>() : await loadDemoProfileIds(admin);
+  const baseRows = ((data || []) as QuestionRow[]).filter(
+    (r) => includeDemo || !demoIds.has(r.asker_id),
+  );
   const askerIds = [...new Set(baseRows.map((r) => r.asker_id))];
   const profileById = new Map<
     string,
@@ -70,9 +80,11 @@ export async function GET() {
   if (ids.length) {
     const { data: answers } = await admin
       .from("community_answers")
-      .select("question_id")
+      .select("question_id, author_id")
       .in("question_id", ids);
     for (const a of answers || []) {
+      const authorId = String((a as { author_id: string }).author_id);
+      if (!includeDemo && demoIds.has(authorId)) continue;
       const qid = String((a as { question_id: string }).question_id);
       counts.set(qid, (counts.get(qid) || 0) + 1);
     }
@@ -89,7 +101,9 @@ export async function GET() {
       .in("id", acceptedIds);
     const authorIds = [
       ...new Set(
-        (accepted || []).map((a) => String((a as { author_id: string }).author_id)),
+        (accepted || [])
+          .map((a) => String((a as { author_id: string }).author_id))
+          .filter((id) => includeDemo || !demoIds.has(id)),
       ),
     ];
     const authors = new Map<string, { handle?: string | null; display_name?: string | null }>();
@@ -168,6 +182,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Questions API not configured." },
       { status: 503 },
+    );
+  }
+
+  const flags = await loadProfileVisibility(admin, [user.id]);
+  if (isDemoProfile(flags.get(user.id)) && !(await viewerCanSeeDemo())) {
+    return NextResponse.json(
+      { error: "Demo accounts cannot post public questions." },
+      { status: 403 },
     );
   }
 

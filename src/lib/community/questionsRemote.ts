@@ -105,6 +105,12 @@ export function mapAnswerRow(row: AnswerRow): Answer {
   };
 }
 
+let cachedQuestions: Question[] = [];
+
+export function getCachedCommunityQuestions(): Question[] {
+  return cachedQuestions;
+}
+
 export async function fetchCommunityQuestions(): Promise<Question[]> {
   const res = await fetch("/api/community/questions", { cache: "no-store" });
   const data = (await res.json().catch(() => ({}))) as {
@@ -112,7 +118,8 @@ export async function fetchCommunityQuestions(): Promise<Question[]> {
     error?: string;
   };
   if (!res.ok) throw new Error(data.error || "Could not load questions.");
-  return data.questions || [];
+  cachedQuestions = data.questions || [];
+  return cachedQuestions;
 }
 
 export async function fetchCommunityQuestion(

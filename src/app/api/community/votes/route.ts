@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import {
+  isDemoProfile,
+  loadProfileVisibility,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -64,6 +69,17 @@ export async function POST(request: Request) {
     if (!q) {
       return NextResponse.json({ error: "Question not found." }, { status: 404 });
     }
+    const includeDemo = await viewerCanSeeDemo();
+    const flags = await loadProfileVisibility(admin, [String(q.asker_id), user.id]);
+    if (!includeDemo && isDemoProfile(flags.get(String(q.asker_id)))) {
+      return NextResponse.json({ error: "Question not found." }, { status: 404 });
+    }
+    if (!includeDemo && isDemoProfile(flags.get(user.id))) {
+      return NextResponse.json(
+        { error: "Demo accounts cannot vote on public questions." },
+        { status: 403 },
+      );
+    }
     if (String(q.asker_id) === user.id) {
       return NextResponse.json(
         { error: "You can’t vote on your own question." },
@@ -78,6 +94,17 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (!a) {
       return NextResponse.json({ error: "Answer not found." }, { status: 404 });
+    }
+    const includeDemo = await viewerCanSeeDemo();
+    const flags = await loadProfileVisibility(admin, [String(a.author_id), user.id]);
+    if (!includeDemo && isDemoProfile(flags.get(String(a.author_id)))) {
+      return NextResponse.json({ error: "Answer not found." }, { status: 404 });
+    }
+    if (!includeDemo && isDemoProfile(flags.get(user.id))) {
+      return NextResponse.json(
+        { error: "Demo accounts cannot vote on public answers." },
+        { status: 403 },
+      );
     }
     if (String(a.author_id) === user.id) {
       return NextResponse.json(

@@ -5,6 +5,7 @@ import { AuthSessionSync } from "@/components/auth/AuthSessionSync";
 import { RequireHandle } from "@/components/auth/RequireHandle";
 import { CommunityDataSync } from "@/components/community/CommunityDataSync";
 import { AnalyticsLoader, CookieSettings } from "@/components/CookieSettings";
+import { DemoModeBanner } from "@/components/admin/DemoModeBanner";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { SiteGate } from "@/components/SiteGate";
 import "./globals.css";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AuthSessionSync />
             <RequireHandle>
               <CommunityDataSync />
+              <DemoModeBanner />
               <SiteHeader />
               <main className="flex-1">{children}</main>
               <SiteFooter />

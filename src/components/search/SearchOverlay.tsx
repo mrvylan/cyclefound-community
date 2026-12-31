@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Avatar } from "@/components/ui";
+import { fetchCommunityQuestions } from "@/lib/community/questionsRemote";
 import {
   getMergedPerson,
   subscribeStore,
@@ -66,6 +67,13 @@ export function SearchOverlay({ open, onOpenChange, initialQuery = "" }: Props) 
   useEffect(() => {
     return subscribeStore(() => setTick((t) => t + 1));
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    void fetchCommunityQuestions()
+      .then(() => setTick((t) => t + 1))
+      .catch(() => undefined);
+  }, [open]);
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 

@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { mapAnswerRow, type AnswerRow } from "@/lib/community/questionsRemote";
+import {
+  isDemoProfile,
+  loadProfileVisibility,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -46,11 +51,26 @@ export async function POST(
 
   const { data: q } = await admin
     .from("community_questions")
-    .select("id")
+    .select("id, asker_id")
     .eq("id", questionId)
     .maybeSingle();
   if (!q) {
     return NextResponse.json({ error: "Question not found." }, { status: 404 });
+  }
+
+  const includeDemo = await viewerCanSeeDemo();
+  const flags = await loadProfileVisibility(admin, [
+    user.id,
+    String((q as { asker_id: string }).asker_id),
+  ]);
+  if (!includeDemo && isDemoProfile(flags.get(String((q as { asker_id: string }).asker_id)))) {
+    return NextResponse.json({ error: "Question not found." }, { status: 404 });
+  }
+  if (!includeDemo && isDemoProfile(flags.get(user.id))) {
+    return NextResponse.json(
+      { error: "Demo accounts cannot post public answers." },
+      { status: 403 },
+    );
   }
 
   const { data, error } = await admin

@@ -48,6 +48,7 @@ export type Person = {
   memberNumber?: number | null;
   isFoundingMember?: boolean;
   isTestAccount?: boolean;
+  isDemo?: boolean;
 };
 
 export type Garage = {

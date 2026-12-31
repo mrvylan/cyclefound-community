@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { communityHandleFromProfile } from "@/lib/community/handles";
 import { mapGarageBikeRow, readCfPayload } from "@/lib/garage/garageMap";
+import {
+  loadDemoProfileIds,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -46,6 +50,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message, items: [] }, { status: 500 });
   }
 
+  const includeDemo = await viewerCanSeeDemo();
+  const demoIds = includeDemo ? new Set<string>() : await loadDemoProfileIds(supabase);
+
   const bikes = (rows || []).filter((row) => {
     const cf = readCfPayload(row as Record<string, unknown>);
     // Only Community-authored rows (cf envelope) — classic private garage stays private.
@@ -53,6 +60,7 @@ export async function GET(request: Request) {
     if (cf.archived) return false;
     if (row.archived === true) return false;
     if (row.is_public === false) return false;
+    if (!includeDemo && demoIds.has(String(row.owner_id))) return false;
     return true;
   });
 

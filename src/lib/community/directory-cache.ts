@@ -46,6 +46,7 @@ type Cache = {
   /** Community garage_bikes rows (Supabase). */
   garageItems: RemoteGarageItem[];
   foundingAssigned: number;
+  foundingSpotsMinRealMembers: number;
 };
 
 const cache: Cache = {
@@ -57,6 +58,7 @@ const cache: Cache = {
   items: [],
   garageItems: [],
   foundingAssigned: 0,
+  foundingSpotsMinRealMembers: 30,
 };
 
 function notify() {
@@ -80,6 +82,8 @@ function personFromRow(row: {
   is_founding_member?: boolean | null;
   member_number?: number | null;
   is_test_account?: boolean | null;
+  is_demo?: boolean | null;
+  is_bot?: boolean | null;
   asked?: number | null;
   answered?: number | null;
   accepted?: number | null;
@@ -124,6 +128,7 @@ function personFromRow(row: {
     memberNumber: row.member_number ?? null,
     isFoundingMember: isFounding,
     isTestAccount: Boolean(row.is_test_account),
+    isDemo: Boolean(row.is_demo || row.is_bot || row.is_test_account),
   };
   return {
     userId: row.id,
@@ -159,6 +164,10 @@ export function getDirectoryMembers(): DirectoryMember[] {
 
 export function getFoundingAssignedCount(): number {
   return cache.foundingAssigned;
+}
+
+export function getFoundingSpotsMinRealMembers(): number {
+  return cache.foundingSpotsMinRealMembers;
 }
 
 export function getDirectoryPerson(handle: string): Person | undefined {
@@ -274,11 +283,14 @@ export async function hydrateCommunityDirectory(opts?: { force?: boolean }) {
         is_founding_member?: boolean | null;
         member_number?: number | null;
         is_test_account?: boolean | null;
+        is_demo?: boolean | null;
+        is_bot?: boolean | null;
         asked?: number | null;
         answered?: number | null;
         accepted?: number | null;
       }>;
       foundingAssigned?: number;
+      foundingSpotsMinRealMembers?: number;
       error?: string;
     };
     if (!dirRes.ok) {
@@ -306,6 +318,10 @@ export async function hydrateCommunityDirectory(opts?: { force?: boolean }) {
       typeof dirPayload.foundingAssigned === "number"
         ? dirPayload.foundingAssigned
         : members.filter((m) => m.person.isFoundingMember).length;
+    cache.foundingSpotsMinRealMembers =
+      typeof dirPayload.foundingSpotsMinRealMembers === "number"
+        ? dirPayload.foundingSpotsMinRealMembers
+        : 30;
     cache.ready = true;
     cache.error = "";
     notify();

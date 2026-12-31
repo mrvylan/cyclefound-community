@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import {
+  loadDemoProfileIds,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -41,7 +45,11 @@ export async function GET() {
     return NextResponse.json({ error: error.message, listings: [] }, { status: 500 });
   }
 
-  const listings = rows || [];
+  const includeDemo = await viewerCanSeeDemo();
+  const demoIds = includeDemo ? new Set<string>() : await loadDemoProfileIds(supabase);
+  const listings = (rows || []).filter(
+    (row) => includeDemo || !demoIds.has(String(row.seller_id)),
+  );
   const ids = listings.map((r) => r.id);
 
   const photosByListing = new Map<string, string[]>();

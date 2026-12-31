@@ -136,16 +136,18 @@ export function HomeFeed() {
           }
         : signedIn
           ? {
-              title: "Your workbench is empty",
-              description: "Ask a question to get help from the community.",
-              actionLabel: "Ask the community",
+              title: "Be the first to ask",
+              description:
+                "No questions yet. Ask about a repair, a rare part, or a bike you’re trying to identify.",
+              actionLabel: "Ask the first question",
               actionHref: "/ask",
             }
           : {
-              title: "No questions yet",
-              description: "Log in to ask the community and follow threads.",
-              actionLabel: "Log in",
-              actionHref: "/auth?mode=login&next=/",
+              title: "Be the first to ask",
+              description:
+                "No questions yet. Ask about a repair, a rare part, or a bike you’re trying to identify — Bay Area riders and mechanics can help.",
+              actionLabel: "Ask the first question",
+              actionHref: "/ask",
             }
       : null;
 

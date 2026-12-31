@@ -286,6 +286,7 @@ async function main() {
     state: persona.state || null,
     bio: persona.bio?.trim() || null,
     is_bot: true,
+    is_demo: true,
     is_founding_member: false,
     member_number: null,
   };
@@ -299,6 +300,14 @@ async function main() {
   if (profileErr?.message?.toLowerCase().includes("bio")) {
     console.warn(`Profile bio skipped: ${profileErr.message}`);
     delete profilePatch.bio;
+    ({ error: profileErr } = await supabase
+      .from("profiles")
+      .update(profilePatch)
+      .eq("id", userId));
+  }
+  if (profileErr?.message?.toLowerCase().includes("is_demo")) {
+    console.warn(`Profile is_demo skipped: ${profileErr.message}`);
+    delete profilePatch.is_demo;
     ({ error: profileErr } = await supabase
       .from("profiles")
       .update(profilePatch)

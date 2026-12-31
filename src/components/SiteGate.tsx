@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { PasswordInput } from "@/components/forms/PasswordInput";
 import {
   getSiteGatePassword,
@@ -54,7 +55,7 @@ export function SiteGate({ children }: { children: React.ReactNode }) {
       setError("");
       return;
     }
-    setError("That password doesn’t match. Ask for the Pre-Alpha invite code.");
+    setError("That password doesn’t match. Ask for the invite code.");
   }
 
   if (!ready) {
@@ -77,13 +78,12 @@ export function SiteGate({ children }: { children: React.ReactNode }) {
             className="h-9 w-auto"
             priority
           />
-          <p className="eyebrow mb-2 mt-6 text-accent">Pre-Alpha</p>
+          <p className="eyebrow mb-2 mt-6 text-accent">Founding garages</p>
           <h1 className="section-title m-0 text-[36px] leading-[1.02]">
-            Community preview
+            Founding garages now open
           </h1>
           <p className="mt-3 mb-0 text-[15px] leading-[1.55] text-muted-2">
-            This site is in <strong className="font-semibold text-ink">Pre-Alpha</strong>.
-            Sign in to ask questions, build your garage, and meet other bike people.
+            Join to park your bikes, ask the community, and help open Cycle Found.
           </p>
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-3">
             <label htmlFor="site-gate-password" className="text-[14px] font-semibold">
@@ -98,7 +98,7 @@ export function SiteGate({ children }: { children: React.ReactNode }) {
                 setPassword(e.target.value);
                 if (error) setError("");
               }}
-              placeholder="Enter the Pre-Alpha password"
+              placeholder="Enter the invite password"
               inputClassName="h-12 w-full rounded-[10px] border border-[#D4D3CD] bg-white py-0 pl-3.5 text-[16px] text-ink outline-none focus:border-accent"
             />
             {error ? (
@@ -133,10 +133,15 @@ export function SiteGate({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 sm:px-8">
           <p className="m-0 min-w-0 flex-1">
             <span className="font-mono text-[12px] font-medium tracking-wide uppercase text-accent-hover">
-              Pre-Alpha
+              Founding garages now open
             </span>
             <span className="mx-2 text-muted">·</span>
-            We&apos;re building the community — stay tuned.
+            <Link
+              href="/auth?mode=join"
+              className="font-semibold text-accent-hover no-underline hover:underline"
+            >
+              Join Cycle Found
+            </Link>
           </p>
         </div>
       </div>

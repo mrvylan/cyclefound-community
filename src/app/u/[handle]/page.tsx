@@ -2,6 +2,10 @@ import { Suspense } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProfilePageClient } from "@/components/profile/ProfilePageClient";
 import { resolveHandleRedirect } from "@/lib/community/handleService";
+import {
+  profileIsPubliclyVisible,
+  serviceClient,
+} from "@/lib/community/demoVisibility";
 import { isValidMemberHandle } from "@/lib/data/handles";
 import { createClient } from "@supabase/supabase-js";
 
@@ -10,7 +14,20 @@ export async function generateMetadata({
 }: {
   params: Promise<{ handle: string }>;
 }) {
-  const { handle } = await params;
+  const { handle: raw } = await params;
+  const handle = String(raw || "").trim().toLowerCase();
+  const admin = serviceClient();
+  if (admin && isValidMemberHandle(handle)) {
+    const visible = await profileIsPubliclyVisible(admin, { handle });
+    if (!visible) {
+      const { data } = await admin
+        .from("profiles")
+        .select("id")
+        .ilike("handle", handle)
+        .maybeSingle();
+      if (data?.id) notFound();
+    }
+  }
   return {
     title: `@${handle}`,
   };

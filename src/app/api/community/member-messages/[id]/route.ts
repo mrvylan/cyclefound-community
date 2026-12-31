@@ -6,6 +6,11 @@ import {
   type MessageRow,
   type ThreadRow,
 } from "@/lib/messaging/memberMessagingServer";
+import {
+  isDemoProfile,
+  loadProfileVisibility,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -46,6 +51,14 @@ export async function GET(_request: Request, ctx: Ctx) {
 
   const row = thread as ThreadRow;
   if (row.participant_a !== user.id && row.participant_b !== user.id) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+
+  const other =
+    row.participant_a === user.id ? row.participant_b : row.participant_a;
+  const includeDemo = await viewerCanSeeDemo();
+  const flags = await loadProfileVisibility(admin, [other]);
+  if (!includeDemo && isDemoProfile(flags.get(other))) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
@@ -131,6 +144,15 @@ export async function POST(request: Request, ctx: Ctx) {
     ((thread as ThreadRow).participant_a !== user.id &&
       (thread as ThreadRow).participant_b !== user.id)
   ) {
+    return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+  }
+
+  const row = thread as ThreadRow;
+  const other =
+    row.participant_a === user.id ? row.participant_b : row.participant_a;
+  const includeDemo = await viewerCanSeeDemo();
+  const flags = await loadProfileVisibility(admin, [other]);
+  if (!includeDemo && isDemoProfile(flags.get(other))) {
     return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
   }
 

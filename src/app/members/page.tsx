@@ -308,14 +308,14 @@ export default function MembersPage() {
             </div>
           ) : (
             <EmptyState
-              title="No members to show"
+              title="No members to show yet"
               description={
                 signedIn
-                  ? "Finish editing your profile, or check back as more riders join."
-                  : "Members from Cycle Found accounts will show here. Log in to create your profile."
+                  ? "Finish your profile so other riders can find you. Founding garages are open."
+                  : "Founding members will appear here. Join to add your garage and meet other riders."
               }
-              actionLabel={signedIn ? "Edit profile" : "Log in"}
-              actionHref={signedIn ? "/settings/profile" : "/auth?mode=login&next=/members"}
+              actionLabel={signedIn ? "Edit profile" : "Join Cycle Found"}
+              actionHref={signedIn ? "/settings/profile" : "/auth?mode=join&next=/members"}
             />
           )
         ) : (

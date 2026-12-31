@@ -8,6 +8,11 @@ import {
   type ThreadRow,
 } from "@/lib/messaging/memberMessagingServer";
 import type { ThreadListItem } from "@/lib/messaging/types";
+import {
+  isDemoProfile,
+  loadProfileVisibility,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -44,7 +49,17 @@ export async function GET() {
     );
   }
 
-  const threads = (data || []) as ThreadRow[];
+  const includeDemo = await viewerCanSeeDemo();
+  const rawThreads = (data || []) as ThreadRow[];
+  const peerIds = rawThreads.map((t) =>
+    t.participant_a === user.id ? t.participant_b : t.participant_a,
+  );
+  const peerFlags = await loadProfileVisibility(admin, peerIds);
+  const threads = rawThreads.filter((t) => {
+    if (includeDemo) return true;
+    const other = t.participant_a === user.id ? t.participant_b : t.participant_a;
+    return !isDemoProfile(peerFlags.get(other));
+  });
   if (!threads.length) {
     return NextResponse.json({ threads: [] });
   }
@@ -177,6 +192,11 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (!peer?.id) {
+    return NextResponse.json({ error: "Member not found." }, { status: 404 });
+  }
+  const includeDemo = await viewerCanSeeDemo();
+  const flags = await loadProfileVisibility(admin, [String(peer.id), user.id]);
+  if (!includeDemo && isDemoProfile(flags.get(String(peer.id)))) {
     return NextResponse.json({ error: "Member not found." }, { status: 404 });
   }
   if (peer.id === user.id) {

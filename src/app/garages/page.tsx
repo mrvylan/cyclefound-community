@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { EmptyState } from "@/components/EmptyState";
 import { Avatar, PlaceholderPhoto } from "@/components/ui";
 import {
   getDirectoryHandleForUserId,
@@ -262,12 +263,12 @@ export default function GaragesIndexPage() {
       {!ready ? (
         <p className="text-[15px] text-muted">Loading garages…</p>
       ) : rows.length === 0 ? (
-        <div className="rounded-[14px] border border-line bg-surface p-8 text-center">
-          <p className="m-0 text-[16px] font-semibold text-ink">No garages to show yet</p>
-          <p className="mt-2 text-[14px] text-muted-2">
-            Sign in and add your first item to start a garage.
-          </p>
-        </div>
+        <EmptyState
+          title="No founding garages yet"
+          description="Be the first to park a bike here. Add photos, the story, and whether you’d ever let it go."
+          actionLabel={me ? "Add a bike" : "Build your garage"}
+          actionHref={me ? "/garage/new" : "/auth?mode=join&next=/garage/new"}
+        />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
           {rows.map(({ key, person, garage, items, photos, isYou }) => (

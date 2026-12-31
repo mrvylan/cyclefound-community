@@ -3,6 +3,7 @@
  * Swap the data source for Postgres tsvector / websearch_to_tsquery when
  * community questions and garage items live in Supabase.
  */
+import { getCachedCommunityQuestions } from "@/lib/community/questionsRemote";
 import {
   getAllItems,
   getAllQuestions,
@@ -11,6 +12,17 @@ import {
 } from "@/lib/data/local-store";
 import type { GarageItem, Person, Question } from "@/lib/data/seed";
 import { itemYearLabel } from "@/lib/garage/itemFields";
+
+function searchableQuestions(): Question[] {
+  const seen = new Set<string>();
+  const out: Question[] = [];
+  for (const q of [...getCachedCommunityQuestions(), ...getAllQuestions()]) {
+    if (seen.has(q.id)) continue;
+    seen.add(q.id);
+    out.push(q);
+  }
+  return out;
+}
 
 export type SearchHitKind = "member" | "question" | "item";
 
@@ -104,7 +116,7 @@ export function searchLocal(query: string): SearchHit[] {
     });
   }
 
-  for (const q of getAllQuestions()) {
+  for (const q of searchableQuestions()) {
     if (!matches(questionBlob(q), toks)) continue;
     hits.push({
       kind: "question",
@@ -237,7 +249,7 @@ export function getSearchHintChips(limit = 5): string[] {
     out.push(label);
   }
 
-  const topQuestions = getAllQuestions().slice(0, 3);
+  const topQuestions = searchableQuestions().slice(0, 3);
   for (const q of topQuestions) {
     for (const tag of q.tags) push(tag);
   }

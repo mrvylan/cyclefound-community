@@ -7,6 +7,12 @@ import {
   type AnswerRow,
   type QuestionRow,
 } from "@/lib/community/questionsRemote";
+import {
+  isDemoProfile,
+  loadDemoProfileIds,
+  loadProfileVisibility,
+  viewerCanSeeDemo,
+} from "@/lib/community/demoVisibility";
 
 export const runtime = "nodejs";
 
@@ -49,6 +55,17 @@ export async function GET(
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
+  const includeDemo = await viewerCanSeeDemo();
+  const askerFlags = await loadProfileVisibility(admin, [
+    (q as QuestionRow).asker_id,
+  ]);
+  if (
+    !includeDemo &&
+    isDemoProfile(askerFlags.get((q as QuestionRow).asker_id))
+  ) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+
   const { data: askerProfile } = await admin
     .from("profiles")
     .select("handle, display_name")
@@ -61,7 +78,10 @@ export async function GET(
     .eq("question_id", id)
     .order("created_at", { ascending: true });
 
-  const baseAnswers = (answers || []) as AnswerRow[];
+  const demoIds = includeDemo ? new Set<string>() : await loadDemoProfileIds(admin);
+  const baseAnswers = ((answers || []) as AnswerRow[]).filter(
+    (a) => includeDemo || !demoIds.has(a.author_id),
+  );
   const authorIds = [...new Set(baseAnswers.map((a) => a.author_id))];
   const authors = new Map<
     string,

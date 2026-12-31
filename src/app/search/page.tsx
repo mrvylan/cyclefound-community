@@ -6,6 +6,7 @@ import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Avatar, StatusChip } from "@/components/ui";
+import { fetchCommunityQuestions } from "@/lib/community/questionsRemote";
 import {
   getAllItems,
   getMergedPerson,
@@ -38,6 +39,9 @@ function SearchInner() {
 
   useEffect(() => {
     setSignedIn(Boolean(getSessionHandle()));
+    void fetchCommunityQuestions()
+      .then(() => setTick((t) => t + 1))
+      .catch(() => undefined);
     return subscribeStore(() => {
       setSignedIn(Boolean(getSessionHandle()));
       setTick((t) => t + 1);
@@ -64,8 +68,7 @@ function SearchInner() {
             Find people, questions, and garage items
           </h1>
           <p className="m-0 max-w-[640px] text-[18px] leading-[1.55] text-muted-2">
-            Pre-Alpha search runs against the community data you can see right now. Full-text
-            search in Postgres lands when questions and garages move to Supabase.
+            Search members, questions, and garage items currently visible on Cycle Found.
           </p>
           <form
             role="search"
@@ -108,11 +111,11 @@ function SearchInner() {
             title={`No results for “${query.trim()}”`}
             description={
               signedIn
-                ? "Nothing matched in the profiles, questions, and garage items you can see."
-                : "Log in to search members, questions, and garage items."
+                ? "Nothing matched. Try another name, or ask the community."
+                : "Join to search members, questions, and garage items."
             }
-            actionLabel={signedIn ? "Ask the community" : "Log in"}
-            actionHref={signedIn ? "/ask" : "/auth?mode=login&next=/search"}
+            actionLabel={signedIn ? "Ask the community" : "Join Cycle Found"}
+            actionHref={signedIn ? "/ask" : "/auth?mode=join&next=/search"}
           />
         ) : (
           <div className="flex flex-col gap-10">

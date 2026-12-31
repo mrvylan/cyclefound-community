@@ -20,9 +20,9 @@ export default function PrivacyPage() {
   return (
     <LegalPage eyebrow="Legal" title="Privacy Policy" effectiveDate="November 5, 2026">
       <p className="m-0 rounded-[10px] border border-accent-soft-border bg-accent-soft px-3.5 py-3 text-[14px] leading-[1.5] text-ink">
-        <strong className="font-semibold">Pre-Alpha.</strong> This Policy describes Cycle
-        Found on www.cyclefound.com. Some features described below may be limited,
-        demo-only, or not yet enabled.
+        <strong className="font-semibold">Founding garages now open.</strong> This Policy describes Cycle
+        Found on www.cyclefound.com. Some features described below may be limited
+        or not yet enabled.
       </p>
       <LegalP>
         This Privacy Policy explains how Cycle Found collects, uses, and shares
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         Cycle Found helps people ask and answer questions, document garages (bikes, parts,
         tools, accessories, and related gear), and — when market features are available —
         browse and connect about used bikes and gear. Tagline: Ask · Share · Ride. The
-        Service is currently in Pre-Alpha / beta and focused on Northern California, while
+        Service is currently in early access and focused on Northern California, while
         available to users in the United States. Garage features let signed-in users save
         items they own (or are tracking), optionally with photos and notes. Items you keep
         private stay with your account; items you mark for sale, trade, or public discovery

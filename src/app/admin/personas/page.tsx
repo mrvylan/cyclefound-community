@@ -2,6 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PersonaAccounts } from "@/components/admin/PersonaAccounts";
 import { PersonaRunner } from "@/components/admin/PersonaRunner";
+import { DemoModeToggle } from "@/components/admin/DemoModeToggle";
+import { cookies } from "next/headers";
+import { DEMO_MODE_COOKIE } from "@/lib/community/demoVisibility";
 import { createClient } from "@/lib/supabase/server";
 import { isPersonaAdminEmail } from "@/lib/bots/admin";
 import { authHref } from "@/lib/auth/redirects";
@@ -21,6 +24,9 @@ export default async function AdminPersonasPage() {
     redirect("/");
   }
 
+  const cookieStore = await cookies();
+  const demoMode = cookieStore.get(DEMO_MODE_COOKIE)?.value === "1";
+
   return (
     <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-8 py-10 pb-16">
       <div>
@@ -35,6 +41,15 @@ export default async function AdminPersonasPage() {
           runs on its own schedule.
         </p>
       </div>
+
+      <section className="rounded-[14px] border border-line bg-surface p-5 sm:p-6">
+        <h2 className="section-title m-0 mb-2 text-[20px]">Demo mode</h2>
+        <p className="mb-4 mt-0 text-[15px] leading-[1.55] text-muted-2">
+          Demo mode shows persona and test accounts to admins only. Public visitors
+          never see this content.
+        </p>
+        <DemoModeToggle initialEnabled={demoMode} />
+      </section>
 
       <section className="rounded-[14px] border border-line bg-surface p-5 sm:p-6">
         <h2 className="section-title m-0 mb-4 text-[20px]">Accounts</h2>
