@@ -25,7 +25,7 @@ import {
   type Question,
   wanted,
 } from "@/lib/data/seed";
-import { abbreviatedDisplayName } from "@/lib/auth/user";
+import { getMemberName } from "@/lib/community/memberDisplay";
 import {
   groupForLabel,
   normalizeSkillLabels,
@@ -466,7 +466,11 @@ export function HomeUnansweredForYou() {
                 {q.title}
               </span>
               <span className="mt-1 block text-[12px] text-meta">
-                {abbreviatedDisplayName(q.asker)} · {q.time}
+                {getMemberName({
+                  handle: q.askerHandle,
+                  name: q.asker,
+                }) || q.asker}{" "}
+                · {q.time}
               </span>
             </Link>
           </li>

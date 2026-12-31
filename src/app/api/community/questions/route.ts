@@ -11,6 +11,7 @@ import {
   loadProfileVisibility,
   viewerCanSeeDemo,
 } from "@/lib/community/demoVisibility";
+import { getMemberName } from "@/lib/community/memberDisplay";
 
 export const runtime = "nodejs";
 
@@ -123,9 +124,10 @@ export async function GET() {
       const row = a as { question_id: string; author_id: string };
       const prof = authors.get(row.author_id);
       const handle = String(prof?.handle || "").trim();
-      const name =
-        String(prof?.display_name || "").trim() ||
-        (handle ? `@${handle}` : "");
+      const name = getMemberName({
+        displayName: prof?.display_name,
+        handle,
+      });
       expertByQ.set(row.question_id, { name, handle });
     }
   }

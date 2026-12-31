@@ -84,7 +84,7 @@ export const profileService = {
 
   async updateMyProfile(updates: {
     fullName?: string;
-    /** Optional public display name; empty string clears to null. */
+    /** Public display name; required when saving. */
     displayName?: string;
     city?: string;
     state?: string;
@@ -106,8 +106,7 @@ export const profileService = {
     if (updates.fullName !== undefined) payload.full_name = String(updates.fullName).trim();
     if (updates.displayName !== undefined) {
       const { validateDisplayName } = await import("@/lib/community/memberDisplay");
-      const cleaned = validateDisplayName(updates.displayName);
-      payload.display_name = cleaned || null;
+      payload.display_name = validateDisplayName(updates.displayName);
     }
     if (updates.city !== undefined) payload.city = String(updates.city).trim() || null;
     if (updates.state !== undefined) payload.state = String(updates.state).trim() || null;

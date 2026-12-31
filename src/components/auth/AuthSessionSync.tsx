@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "./AuthProvider";
 import { getDirectoryHandleForUserId } from "@/lib/community/directory-cache";
-import { handlePublicLabel } from "@/lib/community/handleRules";
+import { getMemberName } from "@/lib/community/memberDisplay";
 import { profileService } from "@/lib/profile/profileService";
 import {
   getGarageCoverItemId,
@@ -49,7 +49,7 @@ export function AuthSessionSync() {
         garageCoverItemId || getGarageCoverItemId(handle) || undefined;
 
       saveProfilePatch(handle, {
-        name: handlePublicLabel(handle),
+        name: getMemberName({ displayName, handle }),
         claimedHandle: handle,
         bg: profile.avatarColor,
         ...(displayName ? { displayName } : {}),

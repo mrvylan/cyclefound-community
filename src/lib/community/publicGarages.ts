@@ -8,7 +8,7 @@ import {
   getGarageItemsFor,
   listMembers,
 } from "@/lib/data/local-store";
-import { cityFromLoc, getGarage, type GarageItem, type Person } from "@/lib/data/seed";
+import { cityFromLoc, type GarageItem, type Person } from "@/lib/data/seed";
 import { garageCoverPhotoUrls } from "@/lib/garage/garageCover";
 import { isBikeItem } from "@/lib/garage/item-types";
 
@@ -58,9 +58,7 @@ export function listPublicGarages(): PublicGarage[] {
     byKey.set(key, {
       key,
       person: preferred,
-      name:
-        getGarage(preferred.handle)?.name ||
-        `${preferred.name.split(" ")[0] || "Member"}'s garage`,
+      name: preferred.name,
       photos,
       items,
       bikeCount: items.filter(isBikeItem).length,

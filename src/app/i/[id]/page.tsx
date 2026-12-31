@@ -27,7 +27,7 @@ export async function generateMetadata({
     title,
     description:
       loaded.item.description ||
-      `${title} in ${loaded.owner.name}'s garage on Cycle Found.`,
+      `${title} from ${loaded.owner.name} on Cycle Found.`,
     path: `/i/${id}`,
     image: photo || absoluteUrl(`/i/${id}/opengraph-image`),
     imageAlt: title,

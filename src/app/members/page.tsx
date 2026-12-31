@@ -342,7 +342,7 @@ export default function MembersPage() {
                       size={52}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[17px] font-bold">
+                      <div className="truncate text-[17px] font-bold">
                         {getMemberName({
                           displayName: m.displayName,
                           handle: m.publicHandle || m.handle,
@@ -356,7 +356,7 @@ export default function MembersPage() {
                           loc: m.loc,
                         });
                         return secondary ? (
-                          <div className="text-[13px] text-meta">{secondary}</div>
+                          <div className="truncate text-[13px] text-meta">{secondary}</div>
                         ) : null;
                       })()}
                     </div>

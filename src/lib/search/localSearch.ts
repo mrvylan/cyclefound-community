@@ -63,9 +63,17 @@ function scoreField(value: string, toks: string[], weight: number): number {
 }
 
 function memberBlob(p: Person) {
-  return [p.name, p.handle, p.role, p.bio, p.loc, p.skills.join(" "), p.roleBadge ?? ""].join(
-    " ",
-  );
+  return [
+    p.name,
+    p.displayName ?? "",
+    p.handle,
+    p.publicHandle ?? "",
+    p.role,
+    p.bio,
+    p.loc,
+    p.skills.join(" "),
+    p.roleBadge ?? "",
+  ].join(" ");
 }
 
 function questionBlob(q: Question) {

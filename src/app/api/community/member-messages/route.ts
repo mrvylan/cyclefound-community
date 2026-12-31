@@ -13,6 +13,7 @@ import {
   loadProfileVisibility,
   viewerCanSeeDemo,
 } from "@/lib/community/demoVisibility";
+import { getMemberName } from "@/lib/community/memberDisplay";
 
 export const runtime = "nodejs";
 
@@ -104,8 +105,10 @@ export async function GET() {
       t.participant_a === user.id ? t.participant_b : t.participant_a;
     const otherProfile = profiles.get(other);
     const otherName =
-      String(otherProfile?.display_name || "").trim() ||
-      (otherProfile?.handle ? `@${otherProfile.handle}` : "Member");
+      getMemberName({
+        displayName: otherProfile?.display_name,
+        handle: otherProfile?.handle,
+      }) || "Member";
     const role: "buyer" | "seller" =
       firstSender === user.id ? "buyer" : "seller";
     const unread = Boolean(

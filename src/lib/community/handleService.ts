@@ -120,7 +120,7 @@ export async function claimHandle(opts: {
   handle: string;
   /** First claim (onboarding) ignores 30-day cooldown. */
   initial?: boolean;
-  /** Optional public display name (empty → null). */
+  /** Public display name. Required on first claim. */
   displayName?: string;
 }) {
   const parsed = validateHandleFormat(opts.handle);
@@ -128,12 +128,18 @@ export async function claimHandle(opts: {
     return { ok: false as const, error: parsed.error, suggestions: [] as string[] };
   }
 
-  let displayNameSql: string | null | undefined;
+  let displayNameSql: string | undefined;
+  if (opts.initial && opts.displayName === undefined) {
+    return {
+      ok: false as const,
+      error: "Display name is required.",
+      suggestions: [] as string[],
+    };
+  }
   if (opts.displayName !== undefined) {
     const { validateDisplayName } = await import("@/lib/community/memberDisplay");
     try {
-      const cleaned = validateDisplayName(opts.displayName);
-      displayNameSql = cleaned || null;
+      displayNameSql = validateDisplayName(opts.displayName);
     } catch (err) {
       return {
         ok: false as const,

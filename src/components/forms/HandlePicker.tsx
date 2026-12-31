@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { normalizeHandleInput } from "@/lib/community/handleRules";
+import { usernameStatusMessage } from "@/lib/community/memberDisplay";
 
 type CheckResult = {
   available?: boolean;
@@ -23,6 +24,8 @@ type Props = {
   disabled?: boolean;
   /** User-facing label. Default: Username */
   label?: string;
+  /** Saved username for this member, if any. */
+  currentHandle?: string | null;
 };
 
 export function HandlePicker({
@@ -31,6 +34,7 @@ export function HandlePicker({
   onAvailability,
   disabled,
   label = "Username",
+  currentHandle,
 }: Props) {
   const [checking, setChecking] = useState(false);
   const [available, setAvailable] = useState(false);
@@ -91,15 +95,20 @@ export function HandlePicker({
     return () => window.clearTimeout(t);
   }, [value]);
 
-  let status: string | null = null;
-  if (checking) status = "Checking…";
-  else if (available && normalized) {
-    status = `✓ Available · cyclefound.com/@${normalized}`;
-  } else if (error) {
-    status = error.startsWith("Taken") || error.startsWith("✗")
-      ? (error.startsWith("✗") ? error : `✗ ${error}`)
-      : `✗ ${error}`;
-  }
+  const current = String(currentHandle || "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+  const isCurrent = Boolean(normalized && current && normalized === current);
+  const status = usernameStatusMessage({
+    handle: normalized,
+    currentHandle: current,
+    checking: checking && !isCurrent,
+    available: available || isCurrent,
+    error,
+  });
+  const statusIsCurrent = isCurrent;
+  const statusIsAvailable = !isCurrent && available && Boolean(normalized);
 
   return (
     <div className="flex flex-col gap-2">
@@ -126,25 +135,19 @@ export function HandlePicker({
           />
         </div>
       </label>
-      {status ? (
-        <p
-          id="username-status"
-          className={`m-0 text-[13px] ${
-            available
-              ? "text-accent-hover"
-              : error
-                ? "text-[#9B2C2C]"
-                : "text-meta"
-          }`}
-          aria-live="polite"
-        >
-          {status}
-        </p>
-      ) : (
-        <p id="username-status" className="m-0 text-[13px] text-meta" aria-live="polite">
-          3–20 characters · letters, numbers, underscore
-        </p>
-      )}
+      <p
+        id="username-status"
+        className={`m-0 text-[13px] ${
+          statusIsCurrent || statusIsAvailable
+            ? "text-accent-hover"
+            : error && !checking
+              ? "text-[#9B2C2C]"
+              : "text-meta"
+        }`}
+        aria-live="polite"
+      >
+        {status}
+      </p>
       {suggestions.length ? (
         <div
           className="flex flex-wrap gap-2"

@@ -10,6 +10,7 @@ import {
   loadPublicGarageForHandle,
   loadPublicProfile,
 } from "@/lib/community/publicLoaders";
+import { getMemberName } from "@/lib/community/memberDisplay";
 import { isValidMemberHandle } from "@/lib/data/handles";
 import { createClient } from "@supabase/supabase-js";
 import { pageMetadata } from "@/lib/seo/site";
@@ -34,12 +35,13 @@ export async function generateMetadata({
     }
   }
   const person = await loadPublicProfile(handle);
+  const name = person?.name || getMemberName({ handle });
   return pageMetadata({
-    title: person ? person.name : `@${handle}`,
-    description: person?.bio || `${person?.name || `@${handle}`} on Cycle Found.`,
+    title: name,
+    description: person?.bio || `${name} on Cycle Found.`,
     path: `/u/${handle}`,
     image: person?.avatarUrl || null,
-    imageAlt: person?.name || `@${handle}`,
+    imageAlt: name,
     type: "profile",
   });
 }

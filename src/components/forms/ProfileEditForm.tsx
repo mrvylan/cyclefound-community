@@ -32,6 +32,7 @@ import {
 import { profileService } from "@/lib/profile/profileService";
 import { colorForId } from "@/lib/auth/user";
 import {
+  DISPLAY_NAME_HELPER,
   getMemberName,
   initialsFromMember,
   validateDisplayName,
@@ -265,6 +266,12 @@ export function ProfileEditForm() {
     const nextClaim = normalizeClaimedHandle(editHandle);
     if (!nextClaim) {
       setError("Username is required.");
+      return;
+    }
+    try {
+      validateDisplayName(displayName);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Display name is required.");
       return;
     }
 
@@ -554,10 +561,11 @@ export function ProfileEditForm() {
             onChange={(e) => setDisplayName(e.target.value.slice(0, 40))}
             placeholder="e.g. Dylan S."
             maxLength={40}
+            required
             className={field}
           />
           <p className="m-0 text-[13px] text-muted">
-            How your name appears to other members. Optional.
+            {DISPLAY_NAME_HELPER}
           </p>
         </div>
 
@@ -566,6 +574,7 @@ export function ProfileEditForm() {
             value={editHandle}
             onChange={setEditHandle}
             disabled={Boolean(handleCooldown)}
+            currentHandle={handle}
           />
           {handleCooldown ? (
             <p className="m-0 text-[13px] text-muted-2">

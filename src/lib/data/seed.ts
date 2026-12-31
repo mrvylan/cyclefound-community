@@ -8,7 +8,7 @@ export type Level = "RIDER" | "PRO" | "MASTER" | "LEGEND";
 
 export type Person = {
   handle: string;
-  /** Primary public label — display name or @handle (via getMemberName). */
+  /** Primary public label — display name or capitalized username (via getMemberName). */
   name: string;
   /** Optional human display name (not username). */
   displayName?: string;

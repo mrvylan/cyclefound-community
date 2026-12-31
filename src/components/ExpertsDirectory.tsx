@@ -233,7 +233,7 @@ export function ExpertsDirectory() {
                       href={`/u/${e.handle}`}
                       className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-accent px-4 text-[14px] font-semibold text-white no-underline hover:bg-accent-hover hover:text-white"
                     >
-                      Ask {e.name.split(" ")[0]}
+                      Ask {e.name}
                     </Link>
                     {e.consult ? (
                       <span className="inline-flex h-11 items-center rounded-[10px] border border-line px-3 text-[13px] text-muted">

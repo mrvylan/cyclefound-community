@@ -1,4 +1,5 @@
 import { loadPublicGarageForHandle } from "@/lib/community/publicLoaders";
+import { getMemberName } from "@/lib/community/memberDisplay";
 import { OG_SIZE, photoOgImage } from "@/lib/seo/ogPhoto";
 
 export const alt = "Cycle Found garage";
@@ -13,9 +14,7 @@ export default async function GarageOpenGraphImage({
   const { handle: raw } = await params;
   const handle = String(raw || "").trim().toLowerCase();
   const garage = await loadPublicGarageForHandle(handle, { publicOnly: true });
-  const title = garage
-    ? `${garage.person.name.split(" ")[0] || "Member"}'s garage`
-    : "Garage";
+  const title = garage ? getMemberName(garage.person) : "Garage";
   return photoOgImage({
     photoUrl: garage?.photos[0] || null,
     eyebrow: "Cycle Found · Garage",

@@ -101,7 +101,7 @@ export function ProfileDisplayName({
 
   return (
     <div>
-      <h1 className={className}>{name}</h1>
+      <h1 className={`${className ?? ""} break-words`.trim()}>{name}</h1>
       {secondary ? (
         <p className="m-0 mt-1 text-[14px] text-on-dark-muted">{secondary}</p>
       ) : null}

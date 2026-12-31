@@ -28,6 +28,8 @@ export function pageMetadata(opts: {
   image?: string | null;
   imageAlt?: string;
   type?: "website" | "article" | "profile";
+  /** Skip the layout `%s · Cycle Found` template. */
+  absoluteTitle?: boolean;
 }): Metadata {
   const url = absoluteUrl(opts.path);
   const description = clipDescription(opts.description);
@@ -35,7 +37,7 @@ export function pageMetadata(opts: {
   const images = [{ url: image, alt: opts.imageAlt || opts.title }];
 
   return {
-    title: opts.title,
+    title: opts.absoluteTitle ? { absolute: opts.title } : opts.title,
     description,
     alternates: { canonical: url },
     openGraph: {

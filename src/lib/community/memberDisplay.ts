@@ -1,6 +1,6 @@
 /**
  * Shared public name / avatar helpers for Community members.
- * Handle stays the unique identifier; display_name is optional.
+ * Display name is the primary label; handle is the unique address.
  */
 
 /** Must match community_settings.founding_member_cap (DB). */
@@ -27,6 +27,9 @@ export type MemberNameInput = {
   loc?: string | null;
 };
 
+export const DISPLAY_NAME_HELPER =
+  "How your name appears to other members. Use your name or a nickname.";
+
 /** Prefill from OAuth full name → "Dylan S." */
 export function formatDisplayNamePrefill(fullName: string): string {
   const parts = String(fullName || "")
@@ -41,13 +44,15 @@ export function formatDisplayNamePrefill(fullName: string): string {
 }
 
 /**
- * Validate optional display name.
- * Returns normalized string, "" for empty→NULL, or throws.
+ * Validate a required display name.
+ * Returns the trimmed string, or throws.
  */
 export function validateDisplayName(raw: string): string {
   const value = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!value) return "";
-  if (value.length < 1 || value.length > 40) {
+  if (!value) {
+    throw new Error("Display name is required.");
+  }
+  if (value.length > 40) {
     throw new Error("Display name must be 1–40 characters.");
   }
   if (value.includes("@")) {
@@ -59,7 +64,7 @@ export function validateDisplayName(raw: string): string {
   return value;
 }
 
-function cleanHandle(handle?: string | null): string {
+export function cleanHandle(handle?: string | null): string {
   return String(handle || "")
     .trim()
     .replace(/^@/, "")
@@ -70,7 +75,7 @@ function cleanDisplayName(
   displayName?: string | null,
   handle?: string | null,
 ): string {
-  let raw = String(displayName || "").trim();
+  const raw = String(displayName || "").trim();
   if (!raw) return "";
   // Ignore values that are just the handle (legacy mirror).
   const h = cleanHandle(handle);
@@ -82,7 +87,31 @@ function cleanDisplayName(
   }
 }
 
-/** Primary label: display name if set, otherwise @handle. */
+function fallbackNameFromHandle(handle: string): string {
+  if (!handle) return "";
+  return handle.charAt(0).toUpperCase() + handle.slice(1);
+}
+
+/** Join present values with " · ", omitting blanks and stray separators. */
+export function joinMemberBits(
+  ...parts: Array<string | null | undefined | false>
+): string {
+  return parts
+    .map((part) => String(part || "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Username as a secondary address: "@dylan_s". */
+export function getMemberHandle(handle?: string | null): string {
+  const h = cleanHandle(handle);
+  return h ? `@${h}` : "";
+}
+
+/**
+ * Primary label: trimmed display name if set, otherwise the username
+ * without "@" and with the first letter capitalized (sean → Sean).
+ */
 export function getMemberName(input: MemberNameInput): string {
   const handle = cleanHandle(input.handle);
   const display = cleanDisplayName(input.displayName, handle);
@@ -93,28 +122,111 @@ export function getMemberName(input: MemberNameInput): string {
     const asDisplay = cleanDisplayName(legacy, handle);
     if (asDisplay) return asDisplay;
   }
-  if (handle) return `@${handle}`;
-  return "";
+  return fallbackNameFromHandle(handle);
 }
 
 /**
  * Secondary line under the primary name.
- * With display name: "@handle · Location" (omit empty parts).
- * Without: "Location" only — never "Member".
+ * Always "@handle · Location" when those values exist.
  */
 export function getMemberSecondary(input: MemberNameInput): string {
   const handle = cleanHandle(input.handle);
-  const display = cleanDisplayName(input.displayName, handle);
-  const loc = String(input.location || input.loc || "")
-    .trim()
-    .split("·")[0]
-    ?.trim() || "";
+  const loc =
+    String(input.location || input.loc || "")
+      .trim()
+      .split("·")[0]
+      ?.trim() || "";
+  return joinMemberBits(getMemberHandle(handle), loc);
+}
 
-  if (display) {
-    const parts = [handle ? `@${handle}` : "", loc].filter(Boolean);
-    return parts.join(" · ");
+/** Garage card secondary: "San Jose, CA · 2 bikes · 1 part". */
+export function garageCardSecondary(opts: {
+  location?: string | null;
+  bikeCount: number;
+  partCount: number;
+}): string {
+  const bikes =
+    opts.bikeCount > 0
+      ? `${opts.bikeCount} ${opts.bikeCount === 1 ? "bike" : "bikes"}`
+      : "";
+  const parts =
+    opts.partCount > 0
+      ? `${opts.partCount} ${opts.partCount === 1 ? "part" : "parts"}`
+      : "";
+  return joinMemberBits(opts.location, bikes, parts);
+}
+
+/** Featured garage secondary: "San Jose, CA · 2 bikes". */
+export function featuredGarageSecondary(opts: {
+  location?: string | null;
+  bikeCount: number;
+}): string {
+  const bikes = `${opts.bikeCount} ${opts.bikeCount === 1 ? "bike" : "bikes"}`;
+  return joinMemberBits(opts.location, bikes);
+}
+
+/** Garage page H1 secondary: "@dylan_s · San Jose, CA · Member since 2026". */
+export function garagePageSecondary(input: MemberNameInput & {
+  memberSince?: string | null;
+}): string {
+  const handle = cleanHandle(input.handle);
+  const loc =
+    String(input.location || input.loc || "")
+      .trim()
+      .split("·")[0]
+      ?.trim() || "";
+  const since = String(input.memberSince || "").trim();
+  return joinMemberBits(
+    getMemberHandle(handle),
+    loc,
+    since ? `Member since ${since}` : "",
+  );
+}
+
+/** Market listing secondary: "@dylan_s · San Jose, CA · 3 reviews". */
+export function marketListingSecondary(input: MemberNameInput & {
+  reviews?: number | null;
+}): string {
+  const reviews = Number(input.reviews || 0);
+  const reviewLabel =
+    reviews > 0 ? `${reviews} ${reviews === 1 ? "review" : "reviews"}` : "";
+  return joinMemberBits(getMemberSecondary(input), reviewLabel);
+}
+
+export function garageShareTitle(member: MemberNameInput): string {
+  const name = getMemberName(member) || "Garage";
+  return `${name} · Garage | Cycle Found`;
+}
+
+export function garageViewLabel(member: MemberNameInput): string {
+  const name = getMemberName(member) || "member";
+  return `View garage: ${name}`;
+}
+
+/**
+ * Username field status. A member's saved handle is never "Available".
+ */
+export function usernameStatusMessage(input: {
+  handle: string;
+  currentHandle?: string | null;
+  checking?: boolean;
+  available?: boolean;
+  error?: string | null;
+}): string {
+  const handle = cleanHandle(input.handle);
+  const current = cleanHandle(input.currentHandle);
+  if (!handle) return "3–20 characters · letters, numbers, underscore";
+  if (current && handle === current) {
+    return `Your current username · cyclefound.com/@${handle}`;
   }
-  return loc;
+  if (input.checking) return "Checking…";
+  if (input.available) return `✓ Available · cyclefound.com/@${handle}`;
+  const error = String(input.error || "").trim();
+  if (!error) return "";
+  if (error.startsWith("Taken") || error.startsWith("✗")) {
+    return error.startsWith("✗") ? error : `✗ ${error}`;
+  }
+  return `✗ ${error}`;
 }
 
 /** Initials from display name (first two words) or handle (first two chars). */

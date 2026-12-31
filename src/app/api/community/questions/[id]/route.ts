@@ -13,6 +13,7 @@ import {
   loadProfileVisibility,
   viewerCanSeeDemo,
 } from "@/lib/community/demoVisibility";
+import { getMemberName } from "@/lib/community/memberDisplay";
 
 export const runtime = "nodejs";
 
@@ -112,10 +113,10 @@ export async function GET(
     },
     answerRows.length,
     accepted
-      ? String(accepted.profiles?.display_name || "").trim() ||
-          (accepted.profiles?.handle
-            ? `@${accepted.profiles.handle}`
-            : "")
+      ? getMemberName({
+          displayName: accepted.profiles?.display_name,
+          handle: accepted.profiles?.handle,
+        })
       : "",
     accepted?.profiles?.handle || "",
   );

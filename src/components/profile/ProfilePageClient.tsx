@@ -161,7 +161,7 @@ export function ProfilePageClient({
       displayName: person.displayName,
       handle: publicHandle || person.handle,
       name: person.name,
-    }) || (publicHandle ? `@${publicHandle}` : person.name);
+    }) || person.name;
   const askLabel = publicHandle ? `Ask @${publicHandle}` : "Ask";
   const acceptedCount = Math.max(
     person.accepted || 0,

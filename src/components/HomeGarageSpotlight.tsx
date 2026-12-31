@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { Camera } from "lucide-react";
 import { Feature } from "@/components/Feature";
 import { Avatar } from "@/components/ui";
-import { cityFromLoc, featuredGarages, getGarage } from "@/lib/data/seed";
+import { cityFromLoc, featuredGarages } from "@/lib/data/seed";
+import { getMemberName } from "@/lib/community/memberDisplay";
 import {
   getGarageCoverItemId,
   getGarageItemsFor,
@@ -41,8 +42,16 @@ function loadSpotlights(): Spotlight[] {
     if (!photos.length) continue;
     out.push({
       handle: m.handle,
-      name: getGarage(m.handle)?.name ?? `${m.name.split(" ")[0]}’s garage`,
-      owner: `${m.name}${m.loc ? ` · ${cityFromLoc(m.loc)}` : ""}`,
+      name: getMemberName({
+        displayName: m.displayName,
+        handle: m.publicHandle || m.handle,
+        name: m.name,
+      }),
+      owner: `${getMemberName({
+        displayName: m.displayName,
+        handle: m.publicHandle || m.handle,
+        name: m.name,
+      })}${m.loc ? ` · ${cityFromLoc(m.loc)}` : ""}`,
       init: m.init,
       bg: m.bg,
       avatarUrl: m.avatarUrl,

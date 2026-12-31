@@ -200,7 +200,7 @@ export function MessageOwner({
           {needsVerify && !isOwner ? (
             <p className="m-0 text-[13px] text-muted-2">
               Check your inbox for a verification link, then return here to message{" "}
-              {ownerName.split(" ")[0]}.
+              {ownerName}.
             </p>
           ) : null}
         </div>

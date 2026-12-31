@@ -47,6 +47,7 @@ import {
   itemYearLabel,
 } from "@/lib/garage/itemFields";
 import { isBikeItem } from "@/lib/garage/item-types";
+import { getMemberName } from "@/lib/community/memberDisplay";
 import {
   getGarage,
   itemDetail,
@@ -149,8 +150,12 @@ export function ItemPageClient({
   const titleShort =
     displayTitle.length > 42 ? `${displayTitle.slice(0, 40).trim()}…` : displayTitle;
   const longTitle = displayTitle.length > 40;
-  const garageName =
-    garage?.name ?? `${owner.name.split(" ")[0] || "Member"}'s garage`;
+  const ownerName = getMemberName({
+    displayName: owner.displayName,
+    handle: owner.publicHandle || owner.handle,
+    name: owner.name,
+  });
+  const garageName = ownerName;
   const publicHandle = displayHandleFor(owner);
 
   const trend = itemDetail.trendBars[range];
@@ -301,7 +306,7 @@ export function ItemPageClient({
                   href={`/u/${owner.handle}`}
                   className="block font-bold text-ink no-underline hover:text-accent-hover"
                 >
-                  {owner.name}
+                  {ownerName}
                 </Link>
                 <span className="block text-[13px] text-meta">
                   {[
@@ -377,7 +382,7 @@ export function ItemPageClient({
             ) : item.status === "Not for sale" ? (
               <>
                 <p className="m-0 text-[14px] leading-normal text-muted-2">
-                  Documented in {owner.name.split(" ")[0]}&apos;s garage — not listed for sale.
+                  Documented by {ownerName} — not listed for sale.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Link
@@ -486,7 +491,7 @@ export function ItemPageClient({
                 >
                   <span>
                     <span className="block text-[12px] text-muted">
-                      {owner.name.split(" ")[0].toUpperCase()} WOULD LET IT GO FOR
+                      {ownerName.toUpperCase()} WOULD LET IT GO FOR
                     </span>
                     <span className="font-mono text-2xl font-medium tabular-nums">
                       {formatAskPrice(item.ask)}
@@ -507,7 +512,7 @@ export function ItemPageClient({
                   itemName={item.name}
                   priceLabel={formatAskPrice(item.ask)}
                   ownerHandle={owner.handle}
-                  ownerName={owner.name}
+                  ownerName={ownerName}
                 >
                   <Feature name="makeOffer">
                     <button

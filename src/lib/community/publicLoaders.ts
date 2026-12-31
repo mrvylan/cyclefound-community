@@ -233,8 +233,10 @@ export async function loadPublicQuestionThread(
     },
     answerRows.length,
     accepted
-      ? String(accepted.profiles?.display_name || "").trim() ||
-          (accepted.profiles?.handle ? `@${accepted.profiles.handle}` : "")
+      ? getMemberName({
+          displayName: accepted.profiles?.display_name,
+          handle: accepted.profiles?.handle,
+        })
       : "",
     accepted?.profiles?.handle || "",
   );
@@ -626,11 +628,11 @@ export async function loadPublicGarages(
     grouped.set(person.handle, {
       key: person.userId || person.handle,
       person,
-      name: `${person.name.split(" ")[0] || "Member"}'s garage`,
+      name: person.name,
       photos: garageCoverPhotos(nextItems),
       items: nextItems,
       bikeCount: nextItems.filter(isBikeItem).length,
-      location: person.loc.split(",")[0]?.trim() || person.loc,
+      location: person.loc,
     });
   }
 

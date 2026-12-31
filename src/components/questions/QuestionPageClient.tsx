@@ -33,6 +33,7 @@ import {
 } from "@/lib/community/questionsRemote";
 import { authHref } from "@/lib/auth/redirects";
 import type { Answer, Question } from "@/lib/data/seed";
+import { getMemberHandle, getMemberName } from "@/lib/community/memberDisplay";
 
 export function QuestionPageClient({
   id,
@@ -264,7 +265,19 @@ export function QuestionPageClient({
                 className="inline-flex items-center gap-2 font-semibold text-ink no-underline hover:text-accent-hover"
               >
                 <Avatar init={q.init} bg={q.bg} size={30} />
-                {q.asker}
+                <span className="min-w-0">
+                  <span className="block truncate">
+                    {getMemberName({
+                      handle: q.askerHandle,
+                      name: q.asker,
+                    }) || q.asker}
+                  </span>
+                  {q.askerHandle ? (
+                    <span className="block truncate text-[13px] font-normal text-meta">
+                      {getMemberHandle(q.askerHandle)}
+                    </span>
+                  ) : null}
+                </span>
               </Link>
               <span>Asked {q.time.replace(" ago", "")} ago</span>
               <Feature name="viewCounts">
@@ -312,7 +325,11 @@ export function QuestionPageClient({
                 <PlaceholderPhoto className="size-14 shrink-0 rounded-lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-mono text-[12px] text-muted">
-                    FROM {linkedOwner.name.split(" ")[0].toUpperCase()}&apos;S GARAGE
+                    FROM {getMemberName({
+                      displayName: linkedOwner.displayName,
+                      handle: linkedOwner.publicHandle || linkedOwner.handle,
+                      name: linkedOwner.name,
+                    }).toUpperCase()}
                   </span>
                   <span className="block font-semibold">{linkedItem.name}</span>
                 </span>
@@ -429,7 +446,11 @@ export function QuestionPageClient({
                   {a.accepted ? (
                     <div className="flex items-center gap-2 bg-status-accepted-soft px-6 py-2.5 text-[14px] font-semibold text-status-accepted">
                       <Check className="size-4 stroke-[2.6]" aria-hidden />
-                      Accepted by {q.asker.split(" ")[0]}
+                      Accepted by{" "}
+                      {getMemberName({
+                        handle: q.askerHandle,
+                        name: q.asker,
+                      }) || q.asker}
                     </div>
                   ) : null}
                   <div className="flex flex-col gap-4 p-6">
@@ -446,9 +467,14 @@ export function QuestionPageClient({
                           href={`/u/${a.handle}`}
                           className="text-[17px] font-bold text-ink no-underline hover:text-accent-hover"
                         >
-                          {a.name}
+                          {getMemberName({
+                            displayName: author?.displayName,
+                            handle: a.handle,
+                            name: a.name,
+                          }) || a.name}
                         </Link>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted">
+                          {a.handle ? <span>{getMemberHandle(a.handle)}</span> : null}
                           <span>★ {a.rating}</span>
                           <Feature name="spokesCurrency">
                             <span className="font-mono">{a.spokes} Spokes</span>
@@ -610,7 +636,7 @@ export function QuestionPageClient({
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-[14px]">
                 {[
                   ["Campagnolo Record seatpost 27.0", "3 garages · open to offers", "from $85"],
-                  ["Seatpost reamer set", "Marco's garage · lends locally", "Loan"],
+                  ["Seatpost reamer set", "Marco · lends locally", "Loan"],
                 ].map(([n, w, p]) => (
                   <li
                     key={n}

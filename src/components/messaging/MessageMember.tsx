@@ -46,7 +46,7 @@ export function MessageMember({
   const isSelf = Boolean(actor?.handle && actor.handle === handle);
   /** True own-profile chrome; false when previewing as a visitor. */
   const selfView = isSelf && !showWhenSelf;
-  const firstName = name.split(" ")[0] || name;
+  const firstName = name;
   const nextPath = `/u/${handle}`;
   const askHref = `/ask?to=${encodeURIComponent(handle)}`;
   const needsLogin = ready && configured && !user && !sessionHandle;

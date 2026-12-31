@@ -5,7 +5,11 @@ import { Camera } from "lucide-react";
 import { Feature } from "@/components/Feature";
 import { BuildOriginBadge } from "@/components/garage/BuildOriginBadge";
 import { PlaceholderPhoto, StatusChip } from "@/components/ui";
-import { nameAndPlace, type GarageItem } from "@/lib/data/seed";
+import { type GarageItem } from "@/lib/data/seed";
+import {
+  getMemberName,
+  marketListingSecondary,
+} from "@/lib/community/memberDisplay";
 import { getItemPhotoUrls, resolvePerson } from "@/lib/data/local-store";
 import { FEATURES } from "@/lib/features";
 import { inferDiscipline } from "@/lib/garage/disciplines";
@@ -171,11 +175,26 @@ export function ItemCard({
             </p>
           ) : null}
           {owner ? (
-            <span className="text-[13px] text-meta">
-              {nameAndPlace(
-                owner.publicHandle ? `@${owner.publicHandle}` : owner.name,
-                owner.loc,
-              )}
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold text-ink">
+                {getMemberName({
+                  displayName: owner.displayName,
+                  handle: owner.publicHandle || owner.handle,
+                  name: owner.name,
+                })}
+              </span>
+              {(() => {
+                const secondary = marketListingSecondary({
+                  handle: owner.publicHandle || owner.handle,
+                  loc: owner.loc,
+                  reviews: owner.reviews,
+                });
+                return secondary ? (
+                  <span className="block truncate text-[13px] text-meta">
+                    {secondary}
+                  </span>
+                ) : null;
+              })()}
             </span>
           ) : null}
 

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "npx --yes tsx --test src/lib/community/memberDisplay.test.ts",
     "bots:provision": "npx --yes tsx scripts/bots/provision.ts"
   },
   "dependencies": {

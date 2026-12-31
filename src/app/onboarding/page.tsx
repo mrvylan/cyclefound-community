@@ -14,7 +14,11 @@ import {
   setSessionHandle,
 } from "@/lib/data/local-store";
 import { normalizeSkillLabels } from "@/lib/skills/taxonomy";
-import { formatDisplayNamePrefill, validateDisplayName } from "@/lib/community/memberDisplay";
+import {
+  DISPLAY_NAME_HELPER,
+  formatDisplayNamePrefill,
+  validateDisplayName,
+} from "@/lib/community/memberDisplay";
 import { Check } from "lucide-react";
 
 type Step = 1 | 2 | 3 | 4;
@@ -344,11 +348,12 @@ export default function OnboardingPage() {
               }}
               placeholder="e.g. Dylan S."
               maxLength={40}
+              required
               disabled={claiming}
               className="h-11 rounded-[10px] border border-[#D4D3CD] px-3.5 text-[15px] font-normal outline-none focus:border-accent"
             />
             <span className="text-[13px] font-normal text-muted">
-              How your name appears to other members. Optional.
+              {DISPLAY_NAME_HELPER}
             </span>
           </label>
           <HandlePicker
@@ -367,7 +372,7 @@ export default function OnboardingPage() {
           ) : null}
           <button
             type="button"
-            disabled={!handleReady || claiming}
+            disabled={!handleReady || claiming || !displayName.trim()}
             onClick={() => void claimHandleAndContinue()}
             className="inline-flex h-11 items-center justify-center rounded-[10px] bg-accent px-4 text-[14px] font-bold text-white hover:bg-accent-hover disabled:opacity-50"
           >

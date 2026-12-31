@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { Avatar } from "@/components/ui";
-import { abbreviatedDisplayName } from "@/lib/auth/user";
+import { getMemberHandle, getMemberName } from "@/lib/community/memberDisplay";
 import {
   getSessionHandle,
   listMembers,
@@ -163,10 +163,14 @@ export function NewMessagePicker({ open, onClose }: Props) {
                       />
                       <span className="min-w-0">
                         <span className="block truncate text-[14px] font-semibold text-ink">
-                          {abbreviatedDisplayName(m.name)}
+                          {getMemberName({
+                            displayName: m.displayName,
+                            handle: m.publicHandle || m.handle,
+                            name: m.name,
+                          })}
                         </span>
                         <span className="block truncate text-[12px] text-meta">
-                          {m.publicHandle ? `@${m.publicHandle}` : m.loc || "Member"}
+                          {getMemberHandle(m.publicHandle || m.handle)}
                         </span>
                       </span>
                     </button>
@@ -179,7 +183,7 @@ export function NewMessagePicker({ open, onClose }: Props) {
           <form onSubmit={onSubmit} className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 rounded-[10px] border border-line bg-ground px-3 py-2.5">
               <p className="m-0 text-[14px] font-semibold text-ink">
-                To {abbreviatedDisplayName(selected.name)}
+                To {selected.name}
               </p>
               <button
                 type="button"

@@ -6,6 +6,11 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { EmptyState } from "@/components/EmptyState";
 import { Avatar, PlaceholderPhoto } from "@/components/ui";
 import {
+  garageCardSecondary,
+  garageViewLabel,
+  getMemberName,
+} from "@/lib/community/memberDisplay";
+import {
   getDirectoryHandleForUserId,
   getDirectoryUserId,
   hydrateCommunityDirectory,
@@ -26,24 +31,20 @@ import {
   garageEstimateTotals,
 } from "@/lib/garage/estimates";
 import { isBikeItem } from "@/lib/garage/item-types";
-import { getGarage, nameAndPlace, type GarageItem, type Person } from "@/lib/data/seed";
+import { cityFromLoc, getGarage, type GarageItem, type Person } from "@/lib/data/seed";
 
-function countLabel(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-/** Accurate garage card footer — never call a part a bike. */
-function garageStatLine(items: GarageItem[]) {
+function garageCounts(items: GarageItem[]) {
   const active = items.filter((i) => !i.archived);
   const bikes = active.filter(isBikeItem).length;
-  const other = active.length - bikes;
+  return { bikes, parts: active.length - bikes, active };
+}
+
+/** Preserve for-sale count and total value as extras under the identity line. */
+function garageExtrasLine(items: GarageItem[]) {
+  const { active } = garageCounts(items);
   const forSale = active.filter((i) => i.status !== "Not for sale").length;
   const totals = FEATURES.garageEstimates ? garageEstimateTotals(active) : null;
-
   const parts: string[] = [];
-  if (bikes) parts.push(countLabel(bikes, "bike", "bikes"));
-  if (other) parts.push(countLabel(other, "part", "parts"));
-  if (!parts.length) parts.push("0 items");
   if (forSale) parts.push(`${forSale} for sale`);
   if (totals?.midCents != null) {
     parts.push(`Total ${formatUsdCompactFromCents(totals.midCents)}`);
@@ -271,10 +272,20 @@ export default function GaragesIndexPage() {
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
-          {rows.map(({ key, person, garage, items, photos, isYou }) => (
+          {rows.map(({ key, person, items, photos, isYou }) => {
+            const memberName = getMemberName(person);
+            const counts = garageCounts(items);
+            const secondary = garageCardSecondary({
+              location: cityFromLoc(person.loc),
+              bikeCount: counts.bikes,
+              partCount: counts.parts,
+            });
+            const extras = garageExtrasLine(items);
+            return (
             <Link
               key={key}
               href={`/u/${person.handle}/garage`}
+              aria-label={garageViewLabel(person)}
               className="relative flex flex-col overflow-hidden rounded-[14px] border border-line bg-surface text-ink no-underline hover:border-[#D4D3CD]"
             >
               {isYou ? (
@@ -282,7 +293,7 @@ export default function GaragesIndexPage() {
                   You
                 </span>
               ) : null}
-              <GarageCover photos={photos} label={garage?.name || "Garage"} />
+              <GarageCover photos={photos} label={memberName} />
               <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center gap-2.5">
                   <Avatar
@@ -290,23 +301,28 @@ export default function GaragesIndexPage() {
                     bg={person.bg}
                     size={36}
                     src={person.avatarUrl}
-                    label={person.name}
+                    label={memberName}
                   />
                   <div className="min-w-0">
                     <p className="m-0 truncate text-[15px] font-semibold">
-                      {garage?.name || `${person.name.split(" ")[0]}'s garage`}
+                      {memberName}
                     </p>
-                    <p className="m-0 truncate text-[13px] text-meta">
-                      {nameAndPlace(person.name, person.loc)}
-                    </p>
+                    {secondary ? (
+                      <p className="m-0 truncate text-[13px] text-meta">
+                        {secondary}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
-                <p className="m-0 font-mono text-[12px] text-muted">
-                  {garageStatLine(items)}
-                </p>
+                {extras ? (
+                  <p className="m-0 font-mono text-[12px] text-muted">
+                    {extras}
+                  </p>
+                ) : null}
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

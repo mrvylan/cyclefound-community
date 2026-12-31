@@ -44,6 +44,11 @@ import {
   isBikeItem,
   isPartsOrGearItem,
 } from "@/lib/garage/item-types";
+import {
+  garagePageSecondary,
+  garageShareTitle,
+  getMemberName,
+} from "@/lib/community/memberDisplay";
 import { garageActivityFor, getGarage, type GarageItem, type Person } from "@/lib/data/seed";
 import { Archive, Eye, ShieldCheck } from "lucide-react";
 
@@ -114,7 +119,13 @@ export function GaragePageClient({
   const availableCount = tabActiveItems.filter((i) => i.status !== "Not for sale").length;
   /** Whole-garage total — not scoped to the Bikes / Parts tab. */
   const garageTotals = garageEstimateTotals(activeItems);
-  const firstName = person?.name.split(" ")[0] || "Member";
+  const memberName = person
+    ? getMemberName({
+        displayName: person.displayName,
+        handle: person.publicHandle || person.handle,
+        name: person.name,
+      })
+    : "Member";
   const categoryFilters = ["All", ...categoriesForGarageTab(garageTab)];
 
   const items = useMemo(() => {
@@ -145,14 +156,10 @@ export function GaragePageClient({
 
   function memberTrustLine() {
     if (!person) return "";
-    const parts: string[] = [];
     if (person.reviews > 0 && person.rating !== "New") {
-      parts.push(`${person.rating} · ${person.reviews} reviews`);
-    } else {
-      parts.push("No reviews yet");
+      return `${person.rating} · ${person.reviews} reviews`;
     }
-    if (person.memberSince) parts.push(`Member since ${person.memberSince}`);
-    return parts.join(" · ");
+    return "No reviews yet";
   }
 
   if (!ready || (!person && !directoryReady)) {
@@ -177,12 +184,17 @@ export function GaragePageClient({
     );
   }
 
-  const publicLabel = person.publicHandle
-    ? `@${person.publicHandle}`
-    : person.name.startsWith("@")
-      ? person.name
-      : `@${person.handle}`;
-  const garageName = garage?.name ?? `${publicLabel}'s garage`;
+  const publicHandle = person.publicHandle || person.handle;
+  const shareTitle = garageShareTitle({
+    displayName: person.displayName,
+    handle: publicHandle,
+    name: person.name,
+  });
+  const h1Secondary = garagePageSecondary({
+    handle: publicHandle,
+    loc: garage?.location || person.loc,
+    memberSince: person.memberSince,
+  });
   const justAdded = justAddedId
     ? allItems.find((i) => i.id === justAddedId)
     : undefined;
@@ -197,7 +209,7 @@ export function GaragePageClient({
           >
             <Link href="/garages">Garages</Link>
             <span aria-hidden>/</span>
-            <span>{garageName}</span>
+            <span>{memberName}</span>
           </nav>
 
           {justAdded && isOwnGarage ? (
@@ -239,22 +251,18 @@ export function GaragePageClient({
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
               <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-2.5">
-                {isOwnGarage ? (
-                  <p className="m-0 font-mono text-[12px] font-medium tracking-[0.08em] uppercase text-accent">
-                    Your garage
-                  </p>
+                <p className="m-0 font-mono text-[12px] font-medium tracking-[0.08em] uppercase text-accent">
+                  {isOwnGarage ? "Your garage" : "Garage"}
+                </p>
+                <h1 className="section-title m-0 break-words text-[clamp(32px,5vw,52px)]">
+                  {memberName}
+                </h1>
+                {h1Secondary ? (
+                  <p className="m-0 text-[15px] text-muted-2">{h1Secondary}</p>
                 ) : null}
                 <p className="m-0 text-[13px] text-muted">
-                  {[
-                    garage?.location ?? person.loc.split("·")[0]?.trim(),
-                    `Updated ${garage?.updated ?? "recently"}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  Updated {garage?.updated ?? "recently"}
                 </p>
-                <h1 className="section-title m-0 text-[clamp(32px,5vw,52px)]">
-                  {garageName}
-                </h1>
                 <p className="m-0 max-w-[640px] text-[17px] leading-[1.55] text-muted-2">
                   {garage?.description ?? person.bio}
                 </p>
@@ -262,8 +270,8 @@ export function GaragePageClient({
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <ShareButton
-                  title={garageName}
-                  text={garage?.description ?? person.bio ?? garageName}
+                  title={shareTitle}
+                  text={garage?.description ?? person.bio ?? shareTitle}
                   url={`/u/${handle}/garage`}
                 />
                 {isOwner ? (
@@ -299,9 +307,9 @@ export function GaragePageClient({
                   <>
                     <MessageMember
                       handle={person.handle}
-                      name={publicLabel}
+                      name={memberName}
                       variant="light"
-                      askLabel={`Ask ${firstName}`}
+                      askLabel={`Ask ${memberName}`}
                       showWhenSelf={previewVisitor}
                     />
                     <Feature name="followGarage">
@@ -330,7 +338,6 @@ export function GaragePageClient({
                 />
                 <span>
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{publicLabel}</span>
                     {person.verified ? (
                       <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-blue">
                         <ShieldCheck className="size-3.5" aria-hidden />
@@ -526,7 +533,7 @@ export function GaragePageClient({
                   ? garageTab === "bikes"
                     ? "Document complete bikes and framesets so others can ask about them."
                     : "Add components, wheels, accessories, and tools — install parts on a bike when they belong there."
-                  : `${firstName} hasn’t added any ${
+                  : `${memberName} hasn’t added any ${
                       garageTab === "bikes" ? "bikes" : "parts or gear"
                     } that match these filters.`
             }
@@ -669,7 +676,7 @@ export function GaragePageClient({
           <section className="rounded-[14px] border border-accent-soft-border bg-accent-soft p-5">
             <h2 className="section-title mb-1 mt-0 text-[20px]">Wanted</h2>
             <p className="mb-3 mt-0 text-[13px] text-[#3d5f24]">
-              Parts {publicLabel} is hunting for.
+              Parts {memberName} is hunting for.
             </p>
             {ownerWanted.length ? (
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -688,7 +695,7 @@ export function GaragePageClient({
                 description={
                   isOwnGarage
                     ? "Add plain-text lines for parts you’re looking for."
-                    : `${publicLabel} hasn’t listed wanted parts yet.`
+                    : `${memberName} hasn’t listed wanted parts yet.`
                 }
                 actionLabel={isOwnGarage ? "Edit profile" : undefined}
                 actionHref={isOwnGarage ? "/settings/profile" : undefined}

@@ -9,11 +9,17 @@ import {
   isCommunityDirectoryReady,
 } from "@/lib/community/directory-cache";
 import {
-  bikeCountLabel,
+  featuredGarageSecondary,
+  garageCardSecondary,
+  garageViewLabel,
+  getMemberName,
+} from "@/lib/community/memberDisplay";
+import {
   listPublicGarages,
   type PublicGarage,
 } from "@/lib/community/publicGarages";
 import type { PublicGarageSummary } from "@/lib/community/publicLoaders";
+import { isBikeItem } from "@/lib/garage/item-types";
 import { subscribeStore } from "@/lib/data/local-store";
 
 function GarageCover({ photos, label }: { photos: string[]; label: string }) {
@@ -34,13 +40,29 @@ function GarageCover({ photos, label }: { photos: string[]; label: string }) {
   );
 }
 
-function GarageMeta({ garage }: { garage: PublicGarage }) {
-  const bits = [garage.person.name, garage.location, bikeCountLabel(garage.bikeCount)].filter(
-    Boolean,
-  );
-  return (
-    <p className="m-0 text-[13px] text-meta">{bits.join(" · ")}</p>
-  );
+function partCount(garage: PublicGarage) {
+  return garage.items.filter((item) => !item.archived && !isBikeItem(item)).length;
+}
+
+function GarageMeta({
+  garage,
+  featured = false,
+}: {
+  garage: PublicGarage;
+  featured?: boolean;
+}) {
+  const line = featured
+    ? featuredGarageSecondary({
+        location: garage.location,
+        bikeCount: garage.bikeCount,
+      })
+    : garageCardSecondary({
+        location: garage.location,
+        bikeCount: garage.bikeCount,
+        partCount: partCount(garage),
+      });
+  if (!line) return null;
+  return <p className="m-0 truncate text-[13px] text-meta">{line}</p>;
 }
 
 export function HomeGarages({
@@ -123,6 +145,7 @@ export function HomeGarages({
         <div className="flex flex-col gap-6">
           <Link
             href={`/u/${featured.person.handle}/garage`}
+            aria-label={garageViewLabel(featured.person)}
             className="grid overflow-hidden rounded-[16px] border border-line bg-surface text-ink no-underline hover:border-[#D4D3CD] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"
           >
             <div className="relative min-h-[240px] bg-ground">
@@ -136,23 +159,25 @@ export function HomeGarages({
               ) : (
                 <PlaceholderPhoto
                   silhouette
-                  label={featured.name}
+                  label={getMemberName(featured.person)}
                   className="h-full min-h-[240px]"
                 />
               )}
             </div>
             <div className="flex flex-col justify-center gap-3 p-6">
               <p className="eyebrow m-0">Featured garage</p>
-              <h3 className="section-title m-0 text-[28px]">{featured.name}</h3>
+              <h3 className="section-title m-0 truncate text-[28px]">
+                {getMemberName(featured.person)}
+              </h3>
               <div className="flex items-center gap-2.5">
                 <Avatar
                   init={featured.person.init}
                   bg={featured.person.bg}
                   size={36}
                   src={featured.person.avatarUrl}
-                  label={featured.person.name}
+                  label={getMemberName(featured.person)}
                 />
-                <GarageMeta garage={featured} />
+                <GarageMeta garage={featured} featured />
               </div>
             </div>
           </Link>
@@ -163,9 +188,13 @@ export function HomeGarages({
                 <Link
                   key={garage.key}
                   href={`/u/${garage.person.handle}/garage`}
+                  aria-label={garageViewLabel(garage.person)}
                   className="flex flex-col overflow-hidden rounded-[14px] border border-line bg-surface text-ink no-underline hover:border-[#D4D3CD]"
                 >
-                  <GarageCover photos={garage.photos} label={garage.name} />
+                  <GarageCover
+                    photos={garage.photos}
+                    label={getMemberName(garage.person)}
+                  />
                   <div className="flex flex-col gap-2 p-4">
                     <div className="flex items-center gap-2.5">
                       <Avatar
@@ -173,11 +202,11 @@ export function HomeGarages({
                         bg={garage.person.bg}
                         size={36}
                         src={garage.person.avatarUrl}
-                        label={garage.person.name}
+                        label={getMemberName(garage.person)}
                       />
                       <div className="min-w-0">
                         <p className="m-0 truncate text-[15px] font-semibold">
-                          {garage.name}
+                          {getMemberName(garage.person)}
                         </p>
                         <GarageMeta garage={garage} />
                       </div>

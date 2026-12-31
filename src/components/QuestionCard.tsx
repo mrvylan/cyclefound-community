@@ -13,7 +13,7 @@ import {
   resolvePerson,
   subscribeStore,
 } from "@/lib/data/local-store";
-import { getMemberName } from "@/lib/community/memberDisplay";
+import { getMemberHandle, getMemberName } from "@/lib/community/memberDisplay";
 import { toggleCommunityVote } from "@/lib/community/questionsRemote";
 import { authHref } from "@/lib/auth/redirects";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -230,7 +230,14 @@ export function QuestionCard({
               src={asker?.avatarUrl}
               size={26}
             />
-            {askerName}
+            <span className="min-w-0">
+              <span className="block truncate">{askerName}</span>
+              {q.askerHandle ? (
+                <span className="block truncate font-normal text-meta">
+                  {getMemberHandle(q.askerHandle)}
+                </span>
+              ) : null}
+            </span>
           </Link>
           <span>{q.time}</span>
           <span className="inline-flex items-center gap-1.5">
@@ -242,8 +249,9 @@ export function QuestionCard({
               <Check className="size-3.5 stroke-[2.6]" aria-hidden />
               Solved by{" "}
               {getMemberName({
+                displayName: solver?.displayName,
                 handle: q.expertHandle,
-                name: q.expert,
+                name: solver?.name || q.expert,
               }) || q.expert}
               {solver && related > 0 ? (
                 <span className="font-normal text-status-accepted/80">
