@@ -5,7 +5,7 @@ import { Camera } from "lucide-react";
 import { Feature } from "@/components/Feature";
 import { BuildOriginBadge } from "@/components/garage/BuildOriginBadge";
 import { PlaceholderPhoto, StatusChip } from "@/components/ui";
-import { cityFromLoc, type GarageItem } from "@/lib/data/seed";
+import { nameAndPlace, type GarageItem } from "@/lib/data/seed";
 import { getItemPhotoUrls, resolvePerson } from "@/lib/data/local-store";
 import { FEATURES } from "@/lib/features";
 import { inferDiscipline } from "@/lib/garage/disciplines";
@@ -29,7 +29,12 @@ export function itemTypeLabel(item: GarageItem): string {
 }
 
 function itemMetaLine(item: GarageItem) {
-  return [item.size?.trim(), itemYearLabel(item.year), item.cond]
+  const cond = item.cond?.trim();
+  return [
+    item.size?.trim(),
+    itemYearLabel(item.year),
+    cond && cond !== "—" ? cond : "",
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -98,6 +103,11 @@ export function ItemCard({
   const owner = showOwner ? resolvePerson(item.ownerHandle) : undefined;
   const showGetEstimate =
     FEATURES.garageEstimates && estimateCta && !hasEstimate(item.estimate);
+  const showEstimateValue = FEATURES.garageEstimates && hasEstimate(item.estimate);
+  const showAskFooter =
+    item.status !== "Not for sale" &&
+    !item.archived &&
+    (hasAsk(item) || item.status === "Open to offers");
   const baseTo = href || `/i/${item.id}`;
   const to = showGetEstimate ? `${baseTo}#estimate` : baseTo;
 
@@ -162,46 +172,44 @@ export function ItemCard({
           ) : null}
           {owner ? (
             <span className="text-[13px] text-meta">
-              {owner.publicHandle
-                ? `@${owner.publicHandle}`
-                : owner.name}{" "}
-              · {cityFromLoc(owner.loc)}
+              {nameAndPlace(
+                owner.publicHandle ? `@${owner.publicHandle}` : owner.name,
+                owner.loc,
+              )}
             </span>
           ) : null}
 
-          <div className="mt-auto flex items-end justify-between gap-2 border-t border-line-soft pt-3 text-[13px]">
-            {FEATURES.garageEstimates ? (
-              showGetEstimate ? (
-                <span>
-                  <span className="block text-[11px] text-meta">EST. VALUE</span>
-                  <span className="font-semibold text-accent-hover">Get estimate →</span>
-                </span>
-              ) : (
-                <span>
-                  <span className="block text-[11px] text-meta">EST. VALUE</span>
-                  <span
-                    className={`font-mono tabular-nums ${
-                      hasEstimate(item.estimate) ? "text-ink" : "text-meta"
-                    }`}
-                  >
-                    {hasEstimate(item.estimate)
-                      ? formatEstimateRangeLabel(item.estimate)
-                      : "No estimate"}
+          {showGetEstimate || showEstimateValue || showAskFooter ? (
+            <div className="mt-auto flex items-end justify-between gap-2 border-t border-line-soft pt-3 text-[13px]">
+              {FEATURES.garageEstimates ? (
+                showGetEstimate ? (
+                  <span>
+                    <span className="block text-[11px] text-meta">EST. VALUE</span>
+                    <span className="font-semibold text-accent-hover">Get estimate →</span>
                   </span>
-                </span>
-              )
-            ) : (
-              <Feature name="marketValues">
-                <span>
-                  <span className="block text-[11px] text-meta">MARKET</span>
-                  <span className="font-mono tabular-nums">{item.mkt}</span>
-                </span>
-              </Feature>
-            )}
-            <span className="ml-auto">
-              <AskingLine item={item} />
-            </span>
-          </div>
+                ) : showEstimateValue ? (
+                  <span>
+                    <span className="block text-[11px] text-meta">EST. VALUE</span>
+                    <span className="font-mono tabular-nums text-ink">
+                      {formatEstimateRangeLabel(item.estimate)}
+                    </span>
+                  </span>
+                ) : (
+                  <span />
+                )
+              ) : (
+                <Feature name="marketValues">
+                  <span>
+                    <span className="block text-[11px] text-meta">MARKET</span>
+                    <span className="font-mono tabular-nums">{item.mkt}</span>
+                  </span>
+                </Feature>
+              )}
+              <span className="ml-auto">
+                <AskingLine item={item} />
+              </span>
+            </div>
+          ) : null}
         </div>
       </Link>
     </div>

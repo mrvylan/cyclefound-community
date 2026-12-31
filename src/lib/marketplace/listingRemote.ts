@@ -2,7 +2,7 @@
 
 import type { ItemStatus } from "@/lib/data/seed";
 import type { BikeComponent } from "@/lib/garage/bike-components";
-import { askAmount, normalizeAskInput } from "@/lib/garage/itemFields";
+import { askAmount, normalizeAskInput, storedYearValue } from "@/lib/garage/itemFields";
 import { normalizeItemCategory } from "@/lib/data/categories";
 
 export type MarketplaceListingInput = {
@@ -12,6 +12,8 @@ export type MarketplaceListingInput = {
   size?: string;
   discipline?: string;
   manufacturer?: string;
+  modelName?: string;
+  yearApproximate?: boolean;
   condition: string;
   status: ItemStatus;
   askingPrice: string;
@@ -64,7 +66,12 @@ export async function updateRemoteMarketplaceListing(
   listingId: string,
   input: MarketplaceListingInput,
 ) {
-  const names = splitTitle(input.title, input.manufacturer);
+  const brand = String(input.manufacturer || "").trim();
+  const model = String(input.modelName || "").trim();
+  const names =
+    brand && model
+      ? { manufacturer_name: brand, model_name: model }
+      : splitTitle(input.title, input.manufacturer);
   const askCents = dollarsToCents(input.askingPrice);
   const listed =
     input.status === "For sale" || input.status === "Open to offers";
@@ -94,10 +101,10 @@ export async function updateRemoteMarketplaceListing(
           input.discipline?.trim() ||
           normalizeItemCategory(input.category) ||
           null,
-        approximate_year:
-          input.year.trim() && input.year.trim() !== "—"
-            ? input.year.trim()
-            : "Unknown",
+        approximate_year: storedYearValue(
+          input.year.trim() || "Unknown",
+          Boolean(input.yearApproximate),
+        ),
         frame_size_label: input.size?.trim() || null,
         asking_price_cents: listed ? askCents ?? 0 : 0,
         status: listingDbStatusFromItemStatus(input.status),

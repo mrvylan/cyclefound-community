@@ -4,28 +4,31 @@ import { BrandAutocomplete } from "@/components/forms/BrandAutocomplete";
 import { garageItemField, garageItemLabel } from "./formStyles";
 
 type Props = {
-  title: string;
-  onTitleChange: (v: string) => void;
   manufacturer: string;
   onManufacturerChange: (v: string) => void;
   modelName: string;
   onModelNameChange: (v: string) => void;
-  titlePlaceholder?: string;
   modelPlaceholder?: string;
-  /** Hide this block entirely (later item types). */
+  generatedTitle?: string;
+  identityUnsure: boolean;
+  onIdentityUnsureChange: (v: boolean) => void;
+  onHelpIdentify?: () => void;
+  helpIdentifyDisabled?: boolean;
   hidden?: boolean;
 };
 
-/** Title / brand / model — grid cells only (lives inside the What it is section). */
+/** Make / model — titles are generated from year + make + model. */
 export function GarageItemIdentityFields({
-  title,
-  onTitleChange,
   manufacturer,
   onManufacturerChange,
   modelName,
   onModelNameChange,
-  titlePlaceholder = "e.g. 1984 Colnago Super, Saronni red, 56 cm",
   modelPlaceholder = "e.g. Super",
+  generatedTitle,
+  identityUnsure,
+  onIdentityUnsureChange,
+  onHelpIdentify,
+  helpIdentifyDisabled = false,
   hidden = false,
 }: Props) {
   if (hidden) return null;
@@ -34,22 +37,9 @@ export function GarageItemIdentityFields({
 
   return (
     <>
-      <div className="flex flex-col gap-2 sm:col-span-2">
-        <label htmlFor="item-title" className={label}>
-          Title
-        </label>
-        <input
-          id="item-title"
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-          placeholder={titlePlaceholder}
-          className={`${field} placeholder:text-meta`}
-          autoComplete="off"
-        />
-      </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="item-brand" className={label}>
-          Brand <span className="font-normal text-muted">(optional)</span>
+          Make
         </label>
         <BrandAutocomplete
           id="item-brand"
@@ -60,7 +50,7 @@ export function GarageItemIdentityFields({
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="item-model" className={label}>
-          Model <span className="font-normal text-muted">(optional)</span>
+          Model
         </label>
         <input
           id="item-model"
@@ -68,7 +58,40 @@ export function GarageItemIdentityFields({
           onChange={(e) => onModelNameChange(e.target.value)}
           placeholder={modelPlaceholder}
           className={`${field} placeholder:text-meta`}
+          autoComplete="off"
         />
+      </div>
+      <div className="flex flex-col gap-2 sm:col-span-2">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[14px] text-ink">
+          <input
+            type="checkbox"
+            checked={identityUnsure}
+            onChange={(e) => onIdentityUnsureChange(e.target.checked)}
+            className="size-4 accent-accent"
+          />
+          I&apos;m not sure of the make or model
+        </label>
+        {identityUnsure ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={helpIdentifyDisabled}
+              onClick={onHelpIdentify}
+              className="inline-flex h-11 items-center rounded-[10px] border border-accent-soft-border bg-accent-soft px-4 text-[14px] font-semibold text-accent-hover hover:bg-[#e4edd9] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Help me identify this
+            </button>
+            <p className="m-0 text-[13px] text-muted-2">
+              Starts a community question with this item&apos;s photo.
+            </p>
+          </div>
+        ) : null}
+        {generatedTitle ? (
+          <p className="m-0 text-[13px] text-muted-2">
+            Listing title:{" "}
+            <span className="font-semibold text-ink">{generatedTitle}</span>
+          </p>
+        ) : null}
       </div>
     </>
   );

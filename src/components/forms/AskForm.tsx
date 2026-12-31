@@ -10,8 +10,11 @@ import { ChipRadioGroup } from "@/components/ChipRadioGroup";
 import { FilterChip, TagChip } from "@/components/ui";
 import {
   clearAskDraft,
+  clearIdentifyAskStash,
   readAskDraft,
+  readIdentifyAskStash,
   saveAskDraft,
+  saveIdentifyAskStash,
 } from "@/lib/auth/drafts";
 import { authHref } from "@/lib/auth/redirects";
 import {
@@ -48,7 +51,8 @@ function parseIntent(raw: string | undefined | null): AskIntent["id"] | "" {
 }
 
 function initialAskState(searchParams: URLSearchParams) {
-  const draft = readAskDraft();
+  const identify = searchParams.get("identify") === "1" ? readIdentifyAskStash() : null;
+  const draft = identify ? null : readAskDraft();
   const intentFromUrl = parseIntent(searchParams.get("intent"));
   const topicsParam = searchParams.get("topics") || "";
   const expertiseTags = topicsParam
@@ -57,6 +61,18 @@ function initialAskState(searchParams: URLSearchParams) {
     .filter(Boolean)
     .slice(0, MAX_TAGS);
   const prefill = (searchParams.get("title") || "").trim();
+  if (identify) {
+    return {
+      title: identify.title || "Help me identify this bike",
+      body: identify.body || "",
+      tags: identify.tags || ["identification"],
+      intent: parseIntent(identify.intent) || "find",
+      linkedItemId: "",
+      photos: identify.photos || [],
+      draftRestored: false,
+      identifyPrefill: true,
+    };
+  }
   if (draft) {
     return {
       title: draft.title || "",
@@ -64,7 +80,9 @@ function initialAskState(searchParams: URLSearchParams) {
       tags: draft.tags || [],
       intent: parseIntent(draft.intent || draft.category) || intentFromUrl,
       linkedItemId: draft.linkedItemId || "",
+      photos: [] as string[],
       draftRestored: true,
+      identifyPrefill: false,
     };
   }
   return {
@@ -73,7 +91,9 @@ function initialAskState(searchParams: URLSearchParams) {
     tags: expertiseTags,
     intent: intentFromUrl,
     linkedItemId: "",
+    photos: [] as string[],
     draftRestored: false,
+    identifyPrefill: false,
   };
 }
 
@@ -96,7 +116,7 @@ export function AskForm() {
   const [body, setBody] = useState(initial.body);
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState(initial.tags);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>(initial.photos || []);
   const [linkedItemId, setLinkedItemId] = useState(initial.linkedItemId);
   const [intent, setIntent] = useState<AskIntent["id"] | "">(initial.intent);
   const [preview, setPreview] = useState(false);
@@ -191,7 +211,22 @@ export function AskForm() {
       intent: intent || undefined,
       linkedItemId: linkedItemId || undefined,
     });
-    router.push(authHref("join", "/ask"));
+    if (photos.length || initial.identifyPrefill) {
+      try {
+        saveIdentifyAskStash({
+          photos,
+          title,
+          body,
+          intent: intent || "find",
+          tags,
+        });
+      } catch {
+        /* ignore quota */
+      }
+    }
+    router.push(
+      authHref("join", initial.identifyPrefill || photos.length ? "/ask?identify=1" : "/ask"),
+    );
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -238,6 +273,7 @@ export function AskForm() {
       });
       questionId = remote.id;
       clearAskDraft();
+      clearIdentifyAskStash();
     } catch {
       const q = postQuestion({
         title: title.trim().slice(0, MAX_TITLE),
@@ -248,6 +284,14 @@ export function AskForm() {
       });
       questionId = q.id;
       clearAskDraft();
+      clearIdentifyAskStash();
+    }
+    if (photos.length) {
+      try {
+        sessionStorage.setItem(`cf_q_photos_${questionId}`, JSON.stringify(photos));
+      } catch {
+        /* ignore quota */
+      }
     }
     const reach = membersReachedByTopics(tags);
     try {
@@ -277,6 +321,11 @@ export function AskForm() {
         {draftRestored ? (
           <p className="m-0 rounded-[10px] border border-accent-soft-border bg-accent-soft px-3 py-2 text-[13px] text-accent-hover">
             Draft restored.
+          </p>
+        ) : null}
+        {initial.identifyPrefill ? (
+          <p className="m-0 rounded-[10px] border border-accent-soft-border bg-accent-soft px-3 py-2 text-[13px] text-accent-hover">
+            Photo attached from your garage item. Review the question, then post it.
           </p>
         ) : null}
         {needsAuth ? (

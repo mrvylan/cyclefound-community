@@ -26,8 +26,8 @@ export function GarageItemDescriptionSection({
   onNotesChange,
   provenance,
   onProvenanceChange,
-  title = "Description",
-  blurb = "Shown on your garage listing. AI can draft this from photos — edit before saving.",
+  title = "Story",
+  blurb = "Free-text history and details. The listing title is generated from year, make, and model.",
   showProvenance = true,
   hidden = false,
 }: Props) {
@@ -43,7 +43,7 @@ export function GarageItemDescriptionSection({
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="item-description" className={label}>
-          Public description
+          Story
         </label>
         <textarea
           id="item-description"

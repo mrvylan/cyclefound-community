@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles } from "lucide-react";
-import { BrandAutocomplete, normalizeBrandLabel } from "./BrandAutocomplete";
+import { normalizeBrandLabel } from "./BrandAutocomplete";
+import { GarageItemIdentityFields } from "./garage-item/GarageItemIdentityFields";
+import { GarageItemYearSizeFields } from "./garage-item/GarageItemYearSizeFields";
 import {
   BikeComponentsEditor,
   bikeComponentsForSave,
 } from "./BikeComponentsEditor";
 import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { saveIdentifyAskStash } from "@/lib/auth/drafts";
 import type { BikeComponent } from "@/lib/garage/bike-components";
 import {
   componentHasDetails,
@@ -52,6 +55,8 @@ import {
   composeItemTitle,
   descriptionPriceMismatch,
   ITEM_DESCRIPTION_MAX,
+  parseYearInput,
+  yearFormFromStored,
 } from "@/lib/garage/itemFields";
 import {
   CONDITION_HELP,
@@ -76,11 +81,13 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
   const [forbidden, setForbidden] = useState(false);
 
   const [photos, setPhotos] = useState<string[]>([]);
-  const [title, setTitle] = useState("");
   const [manufacturer, setManufacturer] = useState("");
-  const [category, setCategory] = useState<ItemCategory>("Complete bikes");
+  const [modelName, setModelName] = useState("");
+  const [identityUnsure, setIdentityUnsure] = useState(false);
+  const [category, setCategory] = useState<ItemCategory | "">("");
   const [discipline, setDiscipline] = useState<Discipline | "">("");
   const [year, setYear] = useState("");
+  const [yearApproximate, setYearApproximate] = useState(false);
   const [size, setSize] = useState("");
   const [condition, setCondition] = useState<FormCondition | "">("");
   const [status, setStatus] = useState<ItemStatus>("Not for sale");
@@ -103,6 +110,12 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
   const showComponents = category === "Complete bikes" || category === "Framesets";
   const showDiscipline =
     category === "Complete bikes" || category === "Framesets" || category === "Wheels";
+  const generatedTitle = composeItemTitle({
+    year: year.trim() || "Unknown",
+    yearApproximate,
+    manufacturer: identityUnsure && !manufacturer.trim() ? "Unknown" : manufacturer,
+    modelName: identityUnsure && !modelName.trim() ? "Unknown" : modelName,
+  });
   const sessionHandle = getSessionHandle();
   const canIdentify = photos.length > 0 && !identifying;
 
@@ -121,10 +134,16 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
         setReady(true);
         return;
       }
-      setTitle(item.name);
       setManufacturer(item.manufacturer || "");
+      setModelName(item.modelName || "");
+      setIdentityUnsure(
+        /^unknown$/i.test(item.manufacturer || "") ||
+          /^unknown$/i.test(item.modelName || ""),
+      );
       setCategory(normalizeItemCategory(item.catShort));
-      setYear(item.year === "—" ? "" : item.year);
+      const parsedYear = yearFormFromStored(item.year);
+      setYear(parsedYear.year);
+      setYearApproximate(parsedYear.approximate || Boolean(item.yearApproximate));
       setSize(item.size || "");
       const d =
         normalizeDiscipline(item.discipline) ||
@@ -193,6 +212,26 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
   const textarea =
     "w-full rounded-[10px] border border-[#D4D3CD] bg-white px-3.5 py-3 text-[16px] leading-[1.5] outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30";
 
+  function startIdentifyQuestion() {
+    if (!photos.length) {
+      setError("Add a photo first so the community can help identify this.");
+      return;
+    }
+    try {
+      saveIdentifyAskStash({
+        photos: photos.slice(0, 4),
+        title: "Help me identify this bike",
+        body: "I’m not sure of the make and model. Photos are attached — can anyone identify this?",
+        intent: "find",
+        tags: ["identification"],
+      });
+    } catch {
+      setError("Could not carry the photo into a question. Try a smaller image.");
+      return;
+    }
+    router.push("/ask?identify=1");
+  }
+
   async function runIdentify() {
     setIdentifyError("");
     setAiApplied(false);
@@ -204,13 +243,17 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
     try {
       const result = await identifyGarageItemFromPhotos(photos);
       const s = result.suggestion;
-      if (s.title) setTitle(s.title);
       if (s.manufacturer) setManufacturer(normalizeBrandLabel(s.manufacturer));
+      if (s.model) setModelName(s.model);
       if (ITEM_CATEGORIES.includes(s.category as ItemCategory)) {
         setCategory(s.category as ItemCategory);
       }
       if (s.year && s.year !== "Unknown") {
         setYear(s.year.replace(/[^\d]/g, "").slice(0, 4) || s.year);
+        setYearApproximate(false);
+      } else if (s.year === "Unknown") {
+        setYear("Unknown");
+        setYearApproximate(false);
       }
       // Never auto-select discipline or condition — offer confirmable hints only.
       const mappedCondition =
@@ -268,8 +311,17 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) {
-      setError("Give the item a title.");
+    if (!identityUnsure && (!manufacturer.trim() || !modelName.trim())) {
+      setError("Add the make and model, or choose I’m not sure.");
+      return;
+    }
+    if (!category) {
+      setError("Choose a category.");
+      return;
+    }
+    const yearCheck = parseYearInput(year.trim() || "Unknown");
+    if (!yearCheck.ok) {
+      setError(yearCheck.error || "Year must be a four-digit number, or Unknown.");
       return;
     }
     if (!condition) {
@@ -304,14 +356,24 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
     }
     setError("");
     setSaving(true);
-    const brand = normalizeBrandLabel(manufacturer);
+    const brand = normalizeBrandLabel(
+      manufacturer.trim() || (identityUnsure ? "Unknown" : ""),
+    );
+    const model = modelName.trim() || (identityUnsure ? "Unknown" : "");
     const payload = {
-      title: composeItemTitle({ title, year, manufacturer: brand }),
+      title: composeItemTitle({
+        year: yearCheck.year,
+        yearApproximate: yearCheck.unknown ? false : yearApproximate,
+        manufacturer: brand,
+        modelName: model,
+      }),
       category,
-      year: year.trim() || "—",
+      year: yearCheck.year,
+      yearApproximate: yearCheck.unknown ? false : yearApproximate,
       size: showSize ? size.trim() : "",
       discipline: showDiscipline && discipline ? discipline : "",
       manufacturer: brand,
+      modelName: model,
       condition,
       status,
       askingPrice: showPrice ? askingPrice : "",
@@ -358,6 +420,8 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
         ...payload,
         ownerEstValue: "",
         photoDataUrls: photos,
+        modelName: payload.modelName,
+        yearApproximate: payload.yearApproximate,
       });
       const handle = updated?.ownerHandle || sessionHandle;
       router.push(handle ? `/u/${handle}/garage` : `/i/${itemId}`);
@@ -447,28 +511,17 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
         </section>
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2 sm:col-span-2">
-            <label htmlFor="edit-title" className={label}>
-              Title
-            </label>
-            <input
-              id="edit-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className={field}
-            />
-          </div>
-          <div className="flex flex-col gap-2 sm:col-span-2">
-            <label htmlFor="edit-brand" className={label}>
-              Brand <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <BrandAutocomplete
-              id="edit-brand"
-              value={manufacturer}
-              onChange={setManufacturer}
-              className={`${field} placeholder:text-meta`}
-            />
-          </div>
+          <GarageItemIdentityFields
+            manufacturer={manufacturer}
+            onManufacturerChange={setManufacturer}
+            modelName={modelName}
+            onModelNameChange={setModelName}
+            generatedTitle={generatedTitle}
+            identityUnsure={identityUnsure}
+            onIdentityUnsureChange={setIdentityUnsure}
+            onHelpIdentify={startIdentifyQuestion}
+            helpIdentifyDisabled={!photos.length}
+          />
           <div className="flex flex-col gap-2 sm:col-span-2">
             <fieldset className="m-0 border-0 p-0">
               <legend className={label}>Category</legend>
@@ -567,33 +620,15 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
               </fieldset>
             </div>
           ) : null}
-          <div className="flex flex-col gap-2">
-            <label htmlFor="edit-year" className={label}>
-              Year <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="edit-year"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              placeholder="e.g. 1984"
-              className={`${field} placeholder:text-meta`}
-            />
-          </div>
-          {showSize ? (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="edit-size" className={label}>
-                Size <span className="font-normal text-muted">(optional)</span>
-              </label>
-              <input
-                id="edit-size"
-                value={size}
-                onChange={(e) => setSize(e.target.value)}
-                placeholder="e.g. 56 cm"
-                className={`${field} placeholder:text-meta`}
-                autoComplete="off"
-              />
-            </div>
-          ) : null}
+          <GarageItemYearSizeFields
+            year={year}
+            onYearChange={setYear}
+            yearApproximate={yearApproximate}
+            onYearApproximateChange={setYearApproximate}
+            size={size}
+            onSizeChange={setSize}
+            showSize={showSize}
+          />
           <div className="flex flex-col gap-2 sm:col-span-2">
             <label htmlFor="edit-cond" className={label}>
               Condition
@@ -665,7 +700,7 @@ export function ItemEditForm({ itemId }: { itemId: string }) {
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <label htmlFor="edit-description" className={label}>
-              Public description
+              Story
             </label>
             <textarea
               id="edit-description"

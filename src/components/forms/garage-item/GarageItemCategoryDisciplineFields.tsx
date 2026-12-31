@@ -5,7 +5,7 @@ import { DISCIPLINES, type Discipline } from "@/lib/garage/disciplines";
 import { garageItemLabel } from "./formStyles";
 
 type Props = {
-  category: ItemCategory;
+  category: ItemCategory | "";
   onCategoryChange: (v: ItemCategory) => void;
   categoryOptions?: readonly ItemCategory[];
   showCategory?: boolean;
@@ -39,6 +39,9 @@ export function GarageItemCategoryDisciplineFields({
         <div className="flex flex-col gap-2 sm:col-span-2">
           <fieldset className="m-0 border-0 p-0">
             <legend className={label}>Category</legend>
+            <p className="mt-1 mb-0 text-[13px] text-muted-2">
+              Choose a category — nothing is selected until you pick one.
+            </p>
             <div
               role="radiogroup"
               aria-label="Category"

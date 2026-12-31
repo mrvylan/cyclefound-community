@@ -27,12 +27,26 @@ export type ItemDraft = {
   title: string;
   category: string;
   year: string;
+  yearApproximate?: boolean;
+  manufacturer?: string;
+  modelName?: string;
+  identityUnsure?: boolean;
   condition: string;
   status: string;
   askingPrice: string;
   description: string;
   notes: string;
   provenance: string;
+};
+
+export const IDENTIFY_ASK_STASH_KEY = "cf_identify_ask_v1";
+
+export type IdentifyAskStash = {
+  photos: string[];
+  title: string;
+  body: string;
+  intent: string;
+  tags: string[];
 };
 
 function readJson<T>(key: string): T | null {
@@ -84,4 +98,16 @@ export function readItemDraft() {
 
 export function clearItemDraft() {
   sessionStorage.removeItem(ITEM_DRAFT_KEY);
+}
+
+export function saveIdentifyAskStash(stash: IdentifyAskStash) {
+  writeJson(IDENTIFY_ASK_STASH_KEY, stash);
+}
+
+export function readIdentifyAskStash() {
+  return readJson<IdentifyAskStash>(IDENTIFY_ASK_STASH_KEY);
+}
+
+export function clearIdentifyAskStash() {
+  sessionStorage.removeItem(IDENTIFY_ASK_STASH_KEY);
 }

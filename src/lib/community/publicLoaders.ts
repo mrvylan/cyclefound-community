@@ -417,6 +417,8 @@ function mapListingRow(
     discipline: asDiscipline || undefined,
     name: title,
     manufacturer: row.manufacturer_name ? String(row.manufacturer_name) : undefined,
+    modelName: row.model_name ? String(row.model_name) : undefined,
+    yearApproximate: /^c\.?\s*\d{4}$/i.test(year),
     cond: String(row.condition || "—"),
     mkt: ask,
     ask,

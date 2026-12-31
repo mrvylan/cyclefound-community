@@ -26,7 +26,7 @@ import {
   garageEstimateTotals,
 } from "@/lib/garage/estimates";
 import { isBikeItem } from "@/lib/garage/item-types";
-import { cityFromLoc, getGarage, type GarageItem, type Person } from "@/lib/data/seed";
+import { getGarage, nameAndPlace, type GarageItem, type Person } from "@/lib/data/seed";
 
 function countLabel(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
@@ -297,7 +297,7 @@ export default function GaragesIndexPage() {
                       {garage?.name || `${person.name.split(" ")[0]}'s garage`}
                     </p>
                     <p className="m-0 truncate text-[13px] text-meta">
-                      {person.name} · {cityFromLoc(person.loc)}
+                      {nameAndPlace(person.name, person.loc)}
                     </p>
                   </div>
                 </div>

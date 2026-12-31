@@ -39,6 +39,7 @@ import {
 import {
   clearItemDraft,
   readItemDraft,
+  saveIdentifyAskStash,
   saveItemDraft,
 } from "@/lib/auth/drafts";
 import { authHref } from "@/lib/auth/redirects";
@@ -65,12 +66,12 @@ import {
   composeItemTitle,
   descriptionPriceMismatch,
   ITEM_DESCRIPTION_MAX,
+  parseYearInput,
 } from "@/lib/garage/itemFields";
 import {
   bikeStateFromCategory,
   categoriesForType,
   clampCategoryToType,
-  defaultCategoryForType,
   garageNewHref,
   showComponentsForCategory,
   showDisciplineForCategory,
@@ -163,16 +164,15 @@ export function ItemNewForm({ itemType }: Props) {
   const isGear = itemType === "gear";
 
   const [photos, setPhotos] = useState<string[]>([]);
-  const [title, setTitle] = useState("");
   const [manufacturer, setManufacturer] = useState("");
   const [modelName, setModelName] = useState("");
-  const [category, setCategory] = useState<ItemCategory>(() =>
-    defaultCategoryForType(itemType),
-  );
+  const [identityUnsure, setIdentityUnsure] = useState(false);
+  const [category, setCategory] = useState<ItemCategory | "">("");
   const [partType, setPartType] = useState<PartType | "">("");
   const [gearType, setGearType] = useState<GearType | "">("");
   const [discipline, setDiscipline] = useState<Discipline | "">("");
   const [year, setYear] = useState("");
+  const [yearApproximate, setYearApproximate] = useState(false);
   const [size, setSize] = useState("");
   const [compatibility, setCompatibility] = useState<PartCompatibility>(EMPTY_COMPAT);
   const [quantity, setQuantity] = useState("1");
@@ -206,6 +206,12 @@ export function ItemNewForm({ itemType }: Props) {
   const showSize = isBike && showSizeForCategory(category);
   const showComponents = isBike && showComponentsForCategory(category);
   const showDiscipline = isBike && showDisciplineForCategory(category);
+  const generatedTitle = composeItemTitle({
+    year: year.trim() || "Unknown",
+    yearApproximate,
+    manufacturer: identityUnsure && !manufacturer.trim() ? "Unknown" : manufacturer,
+    modelName: identityUnsure && !modelName.trim() ? "Unknown" : modelName,
+  });
   const sessionHandle = getSessionHandle();
   const sessionOk = Boolean(sessionHandle) || Boolean(user);
   const needsAuth = ready && configured && !sessionOk;
@@ -230,14 +236,15 @@ export function ItemNewForm({ itemType }: Props) {
 
   function resetForm(nextStatus: ItemStatus = "Not for sale") {
     setPhotos([]);
-    setTitle("");
     setManufacturer("");
     setModelName("");
-    setCategory(defaultCategoryForType(itemType));
+    setIdentityUnsure(false);
+    setCategory("");
     setPartType("");
     setGearType("");
     setDiscipline("");
     setYear("");
+    setYearApproximate(false);
     setSize("");
     setCompatibility(EMPTY_COMPAT);
     setQuantity("1");
@@ -272,7 +279,6 @@ export function ItemNewForm({ itemType }: Props) {
   }
 
   function applySuggestion(s: IdentifySuggestion) {
-    if (s.title) setTitle(s.title);
     if (s.manufacturer) setManufacturer(normalizeBrandLabel(s.manufacturer));
     if (s.model) setModelName(s.model);
 
@@ -322,6 +328,10 @@ export function ItemNewForm({ itemType }: Props) {
 
     if (s.year && s.year !== "Unknown") {
       setYear(s.year.replace(/[^\d]/g, "").slice(0, 4) || s.year);
+      setYearApproximate(false);
+    } else if (s.year === "Unknown") {
+      setYear("Unknown");
+      setYearApproximate(false);
     }
 
     const mappedCondition =
@@ -411,11 +421,14 @@ export function ItemNewForm({ itemType }: Props) {
 
     const draft = readItemDraft();
     if (!draft) return;
-    setTitle(draft.title || "");
+    if (draft.manufacturer) setManufacturer(draft.manufacturer);
+    if (draft.modelName) setModelName(draft.modelName);
+    if (draft.identityUnsure) setIdentityUnsure(true);
     if (draft.category) {
       setCategory(clampCategoryToType(draft.category, itemType));
     }
     setYear(draft.year || "");
+    setYearApproximate(Boolean(draft.yearApproximate));
     if (draft.condition && (CONDITIONS as readonly string[]).includes(draft.condition)) {
       setCondition(draft.condition as FormCondition);
     }
@@ -428,6 +441,26 @@ export function ItemNewForm({ itemType }: Props) {
     clearItemDraft();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply once per mount/type
   }, [searchParams, itemType]);
+
+  function startIdentifyQuestion() {
+    if (!photos.length) {
+      setError("Add a photo first so the community can help identify this.");
+      return;
+    }
+    try {
+      saveIdentifyAskStash({
+        photos: photos.slice(0, 4),
+        title: "Help me identify this bike",
+        body: "I’m not sure of the make and model. Photos are attached — can anyone identify this?",
+        intent: "find",
+        tags: ["identification"],
+      });
+    } catch {
+      setError("Could not carry the photo into a question. Try a smaller image.");
+      return;
+    }
+    router.push("/ask?identify=1");
+  }
 
   async function runIdentify() {
     setIdentifyError("");
@@ -452,9 +485,13 @@ export function ItemNewForm({ itemType }: Props) {
     e.preventDefault();
     if (needsAuth) {
       saveItemDraft({
-        title,
+        title: generatedTitle,
         category,
         year,
+        yearApproximate,
+        manufacturer,
+        modelName,
+        identityUnsure,
         condition: condition || "Good",
         status,
         askingPrice,
@@ -473,8 +510,12 @@ export function ItemNewForm({ itemType }: Props) {
       );
       return;
     }
-    if (!title.trim() && !manufacturer.trim() && !modelName.trim()) {
-      setError("Add a title, or brand + model — AI can fill these from photos.");
+    if (!identityUnsure && (!manufacturer.trim() || !modelName.trim())) {
+      setError("Add the make and model, or choose I’m not sure.");
+      return;
+    }
+    if (!category) {
+      setError("Choose a category.");
       return;
     }
     if (isPart && !partType) {
@@ -483,6 +524,11 @@ export function ItemNewForm({ itemType }: Props) {
     }
     if (isGear && !gearType) {
       setError("Choose a gear type.");
+      return;
+    }
+    const yearCheck = parseYearInput(year.trim() || "Unknown");
+    if (!yearCheck.ok) {
+      setError(yearCheck.error || "Year must be a four-digit number, or Unknown.");
       return;
     }
     if (!condition) {
@@ -527,21 +573,26 @@ export function ItemNewForm({ itemType }: Props) {
 
     setError("");
     setSaving(true);
-    const brand = normalizeBrandLabel(manufacturer);
+    const brand = normalizeBrandLabel(
+      manufacturer.trim() || (identityUnsure ? "Unknown" : ""),
+    );
+    const model = modelName.trim() || (identityUnsure ? "Unknown" : "");
     const composedTitle = composeItemTitle({
-      title,
-      year,
+      year: yearCheck.year,
+      yearApproximate: yearCheck.unknown ? false : yearApproximate,
       manufacturer: brand,
-      modelName,
+      modelName: model,
     });
     try {
       const item = await createRemoteGarageItem({
         title: composedTitle,
         category,
-        year: year.trim() || "—",
+        year: yearCheck.year,
+        yearApproximate: yearCheck.unknown ? false : yearApproximate,
         size: sizeValue,
         discipline: showDiscipline && discipline ? discipline : "",
         manufacturer: brand,
+        modelName: model,
         condition,
         status,
         askingPrice: showPrice ? askingPrice : "",
@@ -551,7 +602,7 @@ export function ItemNewForm({ itemType }: Props) {
         photos,
         bikeComponents: showComponents ? bikeComponentsForSave(bikeComponents) : [],
         itemType,
-        bikeState: isBike ? bikeStateFromCategory(category) : null,
+        bikeState: isBike && category ? bikeStateFromCategory(category) : null,
         installedOnBikeId:
           isPart && partLocation === "installed" ? installedOnBikeId || null : null,
         partType: isPart ? partType || undefined : undefined,
@@ -624,14 +675,16 @@ export function ItemNewForm({ itemType }: Props) {
           ) : null}
 
           <GarageItemIdentityFields
-            title={title}
-            onTitleChange={setTitle}
-            titlePlaceholder={copy.titlePh}
             manufacturer={manufacturer}
             onManufacturerChange={setManufacturer}
             modelName={modelName}
             onModelNameChange={setModelName}
             modelPlaceholder={copy.modelPh}
+            generatedTitle={generatedTitle}
+            identityUnsure={identityUnsure}
+            onIdentityUnsureChange={setIdentityUnsure}
+            onHelpIdentify={startIdentifyQuestion}
+            helpIdentifyDisabled={!photos.length}
           />
 
           {isBike ? (
@@ -649,6 +702,8 @@ export function ItemNewForm({ itemType }: Props) {
               <GarageItemYearSizeFields
                 year={year}
                 onYearChange={setYear}
+                yearApproximate={yearApproximate}
+                onYearApproximateChange={setYearApproximate}
                 size={size}
                 onSizeChange={setSize}
                 showSize={showSize}
@@ -661,10 +716,24 @@ export function ItemNewForm({ itemType }: Props) {
               partType={partType}
               year={year}
               onYearChange={setYear}
+              yearApproximate={yearApproximate}
+              onYearApproximateChange={setYearApproximate}
               sizeSpec={size}
               onSizeSpecChange={setSize}
               compatibility={compatibility}
               onCompatibilityChange={setCompatibility}
+            />
+          ) : null}
+
+          {isGear ? (
+            <GarageItemYearSizeFields
+              year={year}
+              onYearChange={setYear}
+              yearApproximate={yearApproximate}
+              onYearApproximateChange={setYearApproximate}
+              size={size}
+              onSizeChange={setSize}
+              showSize={false}
             />
           ) : null}
 

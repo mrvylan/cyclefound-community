@@ -70,6 +70,10 @@ export type GarageItem = {
   discipline?: string;
   /** Catalog brand label when known (links to expertise Brands). */
   manufacturer?: string;
+  /** Catalog model when stored separately from the display title. */
+  modelName?: string;
+  /** True when the stored year is marked approximate (`c. YYYY`). */
+  yearApproximate?: boolean;
   name: string;
   cond: string;
   mkt: string;
@@ -243,10 +247,16 @@ export function cityFromLoc(loc: string) {
   return loc.split("·")[0]?.trim() ?? loc;
 }
 
+/** Name, plus city when a location is actually present. */
+export function nameAndPlace(name: string, loc: string | undefined | null) {
+  const city = cityFromLoc(String(loc || "")).trim();
+  return city ? `${name} · ${city}` : name;
+}
+
 export function formatWantedOwner(w: WantedRequest) {
   const owner = getPerson(w.ownerHandle);
   if (!owner) return w.ownerHandle;
-  return `${owner.name} · ${cityFromLoc(owner.loc)}`;
+  return nameAndPlace(owner.name, owner.loc);
 }
 
 export function getWantedMatchCount(w: WantedRequest) {

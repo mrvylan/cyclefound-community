@@ -30,6 +30,64 @@ export function itemYearLabel(year: string | undefined | null) {
   return y;
 }
 
+const YEAR_MIN = 1800;
+
+export function yearFormFromStored(stored: string | undefined | null): {
+  year: string;
+  approximate: boolean;
+} {
+  const y = String(stored || "").trim();
+  if (!y || y === "—" || y === "-") return { year: "", approximate: false };
+  if (/^unk/i.test(y)) return { year: "Unknown", approximate: false };
+  const circa = y.match(/^c\.?\s*(\d{4})$/i);
+  if (circa) return { year: circa[1]!, approximate: true };
+  if (/^\d{4}$/.test(y)) return { year: y, approximate: false };
+  return { year: y, approximate: false };
+}
+
+export function parseYearInput(raw: string): {
+  ok: boolean;
+  year: string;
+  unknown: boolean;
+  error?: string;
+} {
+  const t = raw.trim();
+  if (!t) {
+    return { ok: false, year: "", unknown: false, error: "Enter a four-digit year, or choose Unknown." };
+  }
+  if (/^unknown$/i.test(t)) return { ok: true, year: "Unknown", unknown: true };
+  if (!/^\d{4}$/.test(t)) {
+    return {
+      ok: false,
+      year: t,
+      unknown: false,
+      error: "Year must be a four-digit number, or Unknown.",
+    };
+  }
+  const n = Number(t);
+  const max = new Date().getFullYear() + 1;
+  if (n < YEAR_MIN || n > max) {
+    return {
+      ok: false,
+      year: t,
+      unknown: false,
+      error: `Year must be between ${YEAR_MIN} and ${max}, or Unknown.`,
+    };
+  }
+  return { ok: true, year: t, unknown: false };
+}
+
+export function storedYearValue(year: string, approximate: boolean): string {
+  const parsed = parseYearInput(year);
+  if (!parsed.ok) return year.trim() || "Unknown";
+  if (parsed.unknown) return "Unknown";
+  return approximate ? `c. ${parsed.year}` : parsed.year;
+}
+
+function isUnknownToken(value: string) {
+  return /^unknown$/i.test(value.trim());
+}
+
 /** Owner notes or placeholder text stored where a model/title belongs. */
 export function looksLikeItemNotes(value: string | undefined | null) {
   const t = String(value || "").trim();
@@ -139,17 +197,31 @@ export function itemDisplayTitle(
   return base;
 }
 
-/** Compose a save title from free-text or structured brand/model/year. */
+/** Compose a save title as Year Make Model. Free text belongs in the story. */
 export function composeItemTitle(input: {
   title?: string;
   year?: string;
   manufacturer?: string;
   modelName?: string;
+  yearApproximate?: boolean;
 }): string {
-  const raw =
-    input.title?.trim() ||
-    [input.manufacturer, input.modelName].filter(Boolean).join(" ").trim() ||
-    "";
+  const make = String(input.manufacturer || "").trim();
+  const model = String(input.modelName || "").trim();
+  const storedYear = storedYearValue(
+    String(input.year || "").trim() || "Unknown",
+    Boolean(input.yearApproximate),
+  );
+  const yearLabel = itemYearLabel(storedYear);
+  if (make || model) {
+    const parts = [
+      yearLabel,
+      make && !isUnknownToken(make) ? make : "",
+      model && !isUnknownToken(model) ? model : "",
+    ].filter(Boolean);
+    if (parts.length) return parts.join(" ");
+    return "Unidentified item";
+  }
+  const raw = input.title?.trim() || "";
   const composed = itemDisplayTitle(raw || "Untitled garage item", input.year);
   return composed || "Untitled garage item";
 }

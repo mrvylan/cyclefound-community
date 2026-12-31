@@ -156,16 +156,17 @@ export function clampCategoryToType(
   return defaultCategoryForType(type);
 }
 
-export function showSizeForCategory(category: ItemCategory): boolean {
-  return category === "Complete bikes" || category === "Framesets";
+export function showSizeForCategory(category: ItemCategory | ""): boolean {
+  return !category || category === "Complete bikes" || category === "Framesets";
 }
 
-export function showComponentsForCategory(category: ItemCategory): boolean {
-  return category === "Complete bikes" || category === "Framesets";
+export function showComponentsForCategory(category: ItemCategory | ""): boolean {
+  return !category || category === "Complete bikes" || category === "Framesets";
 }
 
-export function showDisciplineForCategory(category: ItemCategory): boolean {
+export function showDisciplineForCategory(category: ItemCategory | ""): boolean {
   return (
+    !category ||
     category === "Complete bikes" ||
     category === "Framesets" ||
     category === "Wheels"

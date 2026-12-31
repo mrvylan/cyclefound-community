@@ -112,6 +112,8 @@ export type GarageItemPatch = Partial<
     | "size"
     | "discipline"
     | "manufacturer"
+    | "modelName"
+    | "yearApproximate"
     | "cond"
     | "mkt"
     | "ask"
@@ -641,6 +643,8 @@ export function updateGarageItem(
     size?: string;
     discipline?: string;
     manufacturer?: string;
+    modelName?: string;
+    yearApproximate?: boolean;
     condition: string;
     status: ItemStatus;
     askingPrice: string;
@@ -665,6 +669,8 @@ export function updateGarageItem(
     size: input.size?.trim() || undefined,
     discipline,
     manufacturer,
+    modelName: input.modelName?.trim() || undefined,
+    yearApproximate: Boolean(input.yearApproximate),
     cond: input.condition,
     status: input.status,
     ask: normalizeAskInput(input.askingPrice) || "—",

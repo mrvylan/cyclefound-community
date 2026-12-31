@@ -14,8 +14,8 @@ import {
 } from "@/lib/garage/garageMap";
 import {
   askAmount,
-  itemYearLabel,
   normalizeAskInput,
+  storedYearValue,
 } from "@/lib/garage/itemFields";
 import {
   typingFieldsForSave,
@@ -34,9 +34,11 @@ export type GarageItemInput = {
   title: string;
   category: string;
   year: string;
+  yearApproximate?: boolean;
   size?: string;
   discipline?: string;
   manufacturer?: string;
+  modelName?: string;
   condition: string;
   status: ItemStatus;
   askingPrice: string;
@@ -135,18 +137,28 @@ function buildCfPayload(input: GarageItemInput): CfPayload {
           axle: input.compatibility.axle?.trim() || undefined,
         }
       : undefined,
+    year_approximate: Boolean(input.yearApproximate) || undefined,
   };
+}
+
+function identityNames(input: GarageItemInput, title: string) {
+  const brand = String(input.manufacturer || "").trim();
+  const model = String(input.modelName || "").trim();
+  if (brand && model) {
+    return { manufacturer_name: brand, model_name: model };
+  }
+  return splitTitle(title, brand);
 }
 
 function rowPayload(input: GarageItemInput, ownerId: string) {
   const cf = buildCfPayload(input);
-  const names = splitTitle(cf.title, input.manufacturer);
+  const names = identityNames(input, cf.title);
   const kind = categoryToKind(cf.category);
   return {
     owner_id: ownerId,
     manufacturer_name: names.manufacturer_name,
     model_name: names.model_name,
-    approximate_year: itemYearLabel(input.year) || null,
+    approximate_year: storedYearValue(input.year, Boolean(input.yearApproximate)),
     bike_type: kind === "bike" ? input.discipline?.trim() || null : null,
     frame_size_label: kind === "bike" ? input.size?.trim() || null : null,
     condition: input.condition.trim() || null,

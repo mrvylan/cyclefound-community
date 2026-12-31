@@ -50,6 +50,7 @@ export type CfPayload = {
     mount?: string;
     axle?: string;
   };
+  year_approximate?: boolean;
 };
 
 export const STATUS_TO_DB: Record<ItemStatus, string> = {
@@ -142,7 +143,11 @@ export function mapGarageBikeRow(
     catShort: category,
     cat: category.toUpperCase(),
     year: String(row.approximate_year || "—"),
+    yearApproximate:
+      Boolean(cfRaw?.year_approximate) ||
+      /^c\.?\s*\d{4}$/i.test(String(row.approximate_year || "")),
     name: title,
+    modelName: String(row.model_name || "").trim() || undefined,
     cond: String(row.condition || "—"),
     mkt: hasEstimate(estimate) ? formatEstimateRangeLabel(estimate) : "—",
     ask: formatUsdFromCents(askCents),

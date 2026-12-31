@@ -493,8 +493,12 @@ export function ItemPageClient({
                     </span>
                   </span>
                   <span className="text-right text-[13px] text-muted-2">
-                    Local pickup, {garage?.location ?? owner.loc.split("·")[0]?.trim()}
-                    <br />
+                    {(garage?.location || owner.loc.split("·")[0]?.trim()) ? (
+                      <>
+                        Local pickup, {garage?.location || owner.loc.split("·")[0]?.trim()}
+                        <br />
+                      </>
+                    ) : null}
                     {item.status}
                   </span>
                 </div>

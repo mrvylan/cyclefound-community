@@ -9,7 +9,7 @@ type Props = {
   value: BikeComponent[];
   onChange: (next: BikeComponent[]) => void;
   discipline: Discipline | "";
-  category: ItemCategory;
+  category: ItemCategory | "";
   hidden?: boolean;
 };
 
